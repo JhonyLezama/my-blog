@@ -1,0 +1,25 @@
+name: Daily Heartbeat
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record heartbeat
+        run: |
+          echo "Recording heartbeat at $(date)"
+          curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/ || true
+      - name: Upload heartbeat to Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          curl -s -X POST \
+            -H "apikey: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            "https://${SUPABASE_URL}/rest/ops_heartbeats" \
+            -d "{\"source\": \"cron\", \"type\": \"heartbeat\", \"message\": \"Daily heartbeat executed\"}"
