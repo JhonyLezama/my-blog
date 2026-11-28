@@ -23,7 +23,7 @@ beforeEach(() => {
     select: () => ({
       eq: () => ({
         order: async () => ({ data: [], error: null }),
-        maybeSingle: async () => ({ data: null, error: null }),
+        maybeSingle: async () => ({ data: { author_id: "otro-usuario" }, error: null }),
       }),
     }),
     insert,
@@ -48,6 +48,14 @@ describe("addComment", () => {
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ author_name: "Ana", body: "Hola" }));
 
     expect((await addComment({ postId: POST_ID, body: "   " })).ok).toBe(false);
+  });
+
+  it("no traduce un duplicado de inserción como reporte duplicado", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: { name: "Ana" } } } });
+    insert.mockReturnValue({ select: () => ({ single }) });
+    single.mockRejectedValueOnce({ code: "23505" });
+    expect(await addComment({ postId: POST_ID, body: "Hola" }))
+      .toEqual({ ok: false, error: "publishFailed" });
   });
 
   it("rechaza un postId no UUID antes de tocar la base de datos", async () => {
@@ -105,6 +113,27 @@ describe("editComment", () => {
 });
 
 describe("reportComment", () => {
+  it("rechaza el reporte propio antes de insertar, sin depender de un mensaje de RLS", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    from.mockImplementation((table) => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({
+            data: table === "comments_public" ? { author_id: "u1" } : null,
+            error: null,
+          }),
+        }),
+      }),
+      insert,
+      update,
+    }));
+    insert.mockClear();
+
+    expect(await reportComment({ commentId: COMMENT_ID, reason: "spam" }))
+      .toEqual({ ok: false, error: "ownReport" });
+    expect(insert).not.toHaveBeenCalled();
+  });
+
   it("traduce el duplicado y el reporte propio a mensajes concretos", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
     insert.mockReturnValue({ select: () => ({ single }) });

@@ -35,6 +35,8 @@ describe("migración de comentarios", () => {
     expect(sql).toContain("TG_OP = 'INSERT' and not public.is_admin()");
     expect(sql).toContain("NEW.status := 'visible'");
     expect(sql).toContain("NEW.edited_at := OLD.edited_at");
+    expect(sql).toContain("NEW.created_at := now();");
+    expect(sql).toMatch(/or NEW\.depth is distinct from OLD\.depth/);
   });
 
   it("expone el hilo en una vista que enmascara el cuerpo de comentarios moderados", () => {
@@ -43,5 +45,7 @@ describe("migración de comentarios", () => {
     expect(sql).toContain("grant select on public.comments_public to anon, authenticated");
     expect(sql).toContain("revoke select on public.comments from anon");
     expect(sql).toContain("for select to authenticated using (author_id = auth.uid() or public.is_admin())");
+    expect(sql).toContain('drop policy if exists "Comentarios: lectura propia o admin" on public.comments;');
+    expect(sql).not.toMatch(/now\(\) <= created_at \+ interval '15 minutes'/);
   });
 });

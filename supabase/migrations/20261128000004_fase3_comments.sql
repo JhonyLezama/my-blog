@@ -75,6 +75,7 @@ begin
        or NEW.author_id is distinct from OLD.author_id
        or NEW.parent_id is distinct from OLD.parent_id
        or NEW.created_at is distinct from OLD.created_at
+       or NEW.depth is distinct from OLD.depth
        or NEW.author_name is distinct from OLD.author_name then
       raise exception 'No puedes cambiar la identidad, el autor, el articulo o el padre del comentario';
     end if;
@@ -86,6 +87,7 @@ begin
       nullif(auth.jwt() ->> 'email', ''),
       'Lector'
     );
+    NEW.created_at := now();
     NEW.status := 'visible';
     NEW.hidden_at := null;
     NEW.hidden_by := null;
@@ -211,6 +213,7 @@ alter table public.comments enable row level security;
 
 -- La tabla base solo la leen su autor y el admin; el hilo público usa la vista enmascarada.
 drop policy if exists "Comentarios: lectura publica" on public.comments;
+drop policy if exists "Comentarios: lectura propia o admin" on public.comments;
 create policy "Comentarios: lectura propia o admin" on public.comments
   for select to authenticated using (author_id = auth.uid() or public.is_admin());
 
@@ -232,18 +235,12 @@ create policy "Comentarios: escritura Google" on public.comments
   );
 
 drop policy if exists "Autor: edita su comentario" on public.comments;
+-- La ventana de 15 min la aplica comments_guard_edit; si estuviera en USING,
+-- PostgREST no encontraría la fila y devolvería éxito sin escribir nada.
 create policy "Autor: edita su comentario" on public.comments
   for update to authenticated
-  using (
-    author_id = auth.uid()
-    and status = 'visible'
-    and now() <= created_at + interval '15 minutes'
-  )
-  with check (
-    author_id = auth.uid()
-    and status = 'visible'
-    and now() <= created_at + interval '15 minutes'
-  );
+  using (author_id = auth.uid() and status = 'visible')
+  with check (author_id = auth.uid() and status = 'visible');
 
 drop policy if exists "Admin: modera comentarios" on public.comments;
 create policy "Admin: modera comentarios" on public.comments

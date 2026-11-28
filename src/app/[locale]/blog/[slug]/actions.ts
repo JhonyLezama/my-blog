@@ -18,17 +18,21 @@ interface ParentRow {
   depth: number;
 }
 
-function dbError(error: unknown, fallback: string): ActionResult {
+type DbContext = "add" | "edit" | "report";
+
+function dbError(error: unknown, fallback: string, context: DbContext): ActionResult {
   const code = (error as { code?: string } | null)?.code;
   const message = (error as { message?: string } | null)?.message ?? "";
 
-  if (code === "23505" || /duplicate/i.test(message)) {
-    return { ok: false, error: "alreadyReported" };
+  if (context === "report") {
+    if (code === "23505" || /duplicate/i.test(message)) {
+      return { ok: false, error: "alreadyReported" };
+    }
+    if (/propio comentario|own comment/i.test(message)) {
+      return { ok: false, error: "ownReport" };
+    }
   }
-  if (/propio comentario|own comment/i.test(message)) {
-    return { ok: false, error: "ownReport" };
-  }
-  if (/edit window/i.test(message)) {
+  if (context === "edit" && /edit window/i.test(message)) {
     return { ok: false, error: "editExpired" };
   }
   return { ok: false, error: fallback };
@@ -83,7 +87,7 @@ export async function addComment(input: {
       .select("id")
       .single();
 
-    if (error) return dbError(error, "publishFailed");
+    if (error) return dbError(error, "publishFailed", "add");
     revalidatePath("/", "layout");
     return { ok: true, id: data?.id };
   } catch {
@@ -110,7 +114,7 @@ export async function editComment(input: {
       .update({ body })
       .eq("id", parsedCommentId.data);
 
-    if (error) return dbError(error, "editFailed");
+    if (error) return dbError(error, "editFailed", "edit");
     revalidatePath("/", "layout");
     return { ok: true };
   } catch {
@@ -131,6 +135,15 @@ export async function reportComment(input: {
     } = await supabase.auth.getUser();
     if (!user) return { ok: false, error: "signInRequired" };
 
+    const { data: comment } = await supabase
+      .from("comments_public")
+      .select("author_id")
+      .eq("id", report.commentId)
+      .maybeSingle();
+    if (comment?.author_id === user.id) {
+      return { ok: false, error: "ownReport" };
+    }
+
     const { data, error } = await supabase
       .from("comment_reports")
       .insert({
@@ -142,10 +155,10 @@ export async function reportComment(input: {
       .select("id")
       .single();
 
-    if (error) return dbError(error, "reportFailed");
+    if (error) return dbError(error, "reportFailed", "report");
     revalidatePath("/", "layout");
     return { ok: true, id: data?.id };
   } catch (error) {
-    return dbError(error, "reportFailed");
+    return dbError(error, "reportFailed", "report");
   }
 }
