@@ -44,9 +44,20 @@ export function videoEmbedUrl(raw: string): string | null {
   return null;
 }
 
+/**
+ * BlockNote exporta los bloques de imagen como un `<p>` con el carácter de
+ * reemplazo de objeto (U+FFFC) justo antes de la etiqueta `<img>`. Se elimina
+ * al guardar y también al renderizar para limpiar artículos ya publicados.
+ */
+export function stripEditorPlaceholders(html: string): string {
+  return html
+    .replace(/<p[^>]*>\s*\uFFFC\s*<\/p>/gi, "")
+    .replace(/\uFFFC/g, "");
+}
+
 /** Saneamiento estricto del HTML almacenado en `content_html`. */
 export function sanitizeArticleHtml(html: string): string {
-  return sanitizeHtml(html, {
+  return sanitizeHtml(stripEditorPlaceholders(html), {
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: {
       a: ["href", "title", "target", "rel"],

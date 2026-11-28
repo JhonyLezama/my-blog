@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { readingMinutes } from "@/lib/reading-time";
 import { isPubliclyVisible, publicVisibilityQuery } from "@/lib/posts-visibility";
+import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
 
 export const revalidate = 60;
 
@@ -160,7 +161,7 @@ function ArticleView({
 
       <div
         className="prose prose-lg mt-8 max-w-none font-reading leading-relaxed prose-headings:font-display prose-a:text-olive"
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={{ __html: stripEditorPlaceholders(html) }}
       />
 
       <footer className="mt-12 border-t border-line pt-6">

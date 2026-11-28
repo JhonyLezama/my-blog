@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { sanitizeArticleHtml, videoEmbedUrl } from "./sanitize";
+import {
+  sanitizeArticleHtml,
+  stripEditorPlaceholders,
+  videoEmbedUrl,
+} from "./sanitize";
+
+const PLACEHOLDER = String.fromCharCode(0xFFFC);
 
 describe("sanitizeArticleHtml", () => {
   it("elimina scripts y atributos de evento", () => {
@@ -48,11 +54,27 @@ describe("sanitizeArticleHtml", () => {
     expect(out).toContain("Mi testimonio");
   });
 
+  it("elimina el marcador U+FFFC que BlockNote exporta antes de las imágenes", () => {
+    const out = sanitizeArticleHtml(
+      `<p>Una frase</p><p>${PLACEHOLDER}</p><img src="https://x.supabase.co/foto.webp" alt="foto" />`
+    );
+    expect(out).not.toContain(PLACEHOLDER);
+    expect(out).not.toContain("<p></p>");
+    expect(out).toContain('<img src="https://x.supabase.co/foto.webp"');
+  });
+
   it("solo permite iframes de los hosts de vídeo aprobados", () => {
     const good = '<iframe src="https://www.youtube-nocookie.com/embed/abc"></iframe>';
     const bad = '<iframe src="https://evil.example/embed"></iframe>';
     expect(sanitizeArticleHtml(good)).toContain("youtube-nocookie");
     expect(sanitizeArticleHtml(bad)).not.toContain("evil.example");
+  });
+});
+
+describe("stripEditorPlaceholders", () => {
+  it("limpia artículos ya guardados con el marcador del editor", () => {
+    const input = `<p>Texto</p><p>${PLACEHOLDER}</p><p>${PLACEHOLDER}</p>`;
+    expect(stripEditorPlaceholders(input)).toBe("<p>Texto</p>");
   });
 });
 
