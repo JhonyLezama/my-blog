@@ -1,12 +1,11 @@
-import { useTranslations } from "next-intl";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { isLocale, type Locale } from "@/lib/i18n";
+import { isLocale } from "@/lib/i18n";
 import { readingMinutes } from "@/lib/reading-time";
 import { isPubliclyVisible, publicVisibilityQuery } from "@/lib/posts-visibility";
 import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
+import { ArticleView } from "@/components/ArticleView";
 
 export const revalidate = 60;
 
@@ -119,7 +118,7 @@ export default async function PostPage({
       />
       <ArticleView
         title={post.title}
-        html={post.content_html}
+        html={stripEditorPlaceholders(post.content_html)}
         minutes={minutes}
         date={date}
         category={categoryName ?? ""}
@@ -129,46 +128,3 @@ export default async function PostPage({
   );
 }
 
-function ArticleView({
-  title,
-  html,
-  minutes,
-  date,
-  category,
-  locale,
-}: {
-  title: string;
-  html: string;
-  minutes: number;
-  date: string;
-  category: string;
-  locale: Locale;
-}) {
-  const t = useTranslations("post");
-
-  return (
-    <article className="mx-auto max-w-3xl">
-      <header className="space-y-3 border-b border-line pb-6">
-        <p className="font-ui text-xs uppercase tracking-widest text-terracotta">
-          {category}
-        </p>
-        <h1 className="font-display text-4xl sm:text-5xl">{title}</h1>
-        <p className="font-ui text-sm text-muted">
-          {date && `${t("published", { date })} · `}
-          {t("readingTime", { minutes })}
-        </p>
-      </header>
-
-      <div
-        className="prose prose-lg mt-8 max-w-none font-reading leading-relaxed prose-headings:font-display prose-a:text-olive"
-        dangerouslySetInnerHTML={{ __html: stripEditorPlaceholders(html) }}
-      />
-
-      <footer className="mt-12 border-t border-line pt-6">
-        <Link href={`/${locale}`} className="font-ui text-sm text-olive hover:underline">
-          ← {t("back")}
-        </Link>
-      </footer>
-    </article>
-  );
-}

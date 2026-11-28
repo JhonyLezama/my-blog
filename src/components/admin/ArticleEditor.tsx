@@ -17,6 +17,8 @@ import {
   type SaveMode,
 } from "@/app/[locale]/admin/articles/actions";
 import { editorSchema } from "./editor-blocks";
+import { ArticleView } from "@/components/ArticleView";
+import { buildPreviewProps } from "@/lib/editor/preview";
 import type {
   EditorInitialData,
   EditorLocale,
@@ -57,6 +59,12 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [uploading, setUploading] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
+
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<"mobile" | "laptop">("laptop");
+  const [previewProps, setPreviewProps] = useState<
+    ReturnType<typeof buildPreviewProps> | null
+  >(null);
 
   const editor = useCreateBlockNote({
     schema: editorSchema,
@@ -312,6 +320,21 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
     setMediaOpen(false);
   }
 
+  function openPreview() {
+    const category = initial.categories.find((item) => item.id === categoryId);
+    setPreviewProps(
+      buildPreviewProps({
+        title: translations[activeLocale].title,
+        contentHtml: editor.blocksToHTMLLossy(),
+        categoryName:
+          (activeLocale === "en" ? category?.name_en : category?.name_es) ?? "",
+        locale: activeLocale,
+        scheduledFor,
+      })
+    );
+    setPreviewOpen(true);
+  }
+
   const active = translations[activeLocale];
 
   function FieldError({ name }: { name: string }) {
@@ -511,6 +534,13 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={openPreview}
+            className="rounded-full border border-line px-4 py-2 font-ui text-sm hover:border-olive"
+          >
+            {t("preview")}
+          </button>
+          <button
+            type="button"
             onClick={() => void commit("draft")}
             className="rounded-full border border-line px-4 py-2 font-ui text-sm hover:border-olive"
           >
@@ -585,6 +615,66 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {previewOpen && previewProps && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-ink/60 p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("preview")}
+        >
+          <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 rounded-t-xl bg-paper px-4 py-3">
+            <h2 className="font-display text-xl">
+              {t("preview")} · {activeLocale.toUpperCase()}
+            </h2>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={previewDevice === "mobile"}
+                onClick={() => setPreviewDevice("mobile")}
+                className={`rounded-full border px-3 py-1 font-ui text-xs ${
+                  previewDevice === "mobile"
+                    ? "border-olive bg-olive/10 text-olive"
+                    : "border-line hover:border-olive"
+                }`}
+              >
+                {t("mobile")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={previewDevice === "laptop"}
+                onClick={() => setPreviewDevice("laptop")}
+                className={`rounded-full border px-3 py-1 font-ui text-xs ${
+                  previewDevice === "laptop"
+                    ? "border-olive bg-olive/10 text-olive"
+                    : "border-line hover:border-olive"
+                }`}
+              >
+                {t("laptop")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                aria-label={t("close")}
+                className="rounded-full border border-line px-3 py-1 font-ui text-xs hover:border-terracotta"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-5xl flex-1 overflow-auto rounded-b-xl bg-paper p-4 sm:p-6">
+            <div
+              className={`mx-auto transition-all ${
+                previewDevice === "mobile"
+                  ? "max-w-[390px] rounded-xl border border-line bg-paper p-2"
+                  : "max-w-none"
+              }`}
+            >
+              <ArticleView {...previewProps} onBack={() => setPreviewOpen(false)} />
+            </div>
           </div>
         </div>
       )}
