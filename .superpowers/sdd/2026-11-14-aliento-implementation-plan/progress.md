@@ -43,6 +43,6 @@ Second root cause encontrado durante la verificación: `next start` rellena `x-f
 
 Tests: `auth-urls.test.ts` RED 11 fallos → GREEN 18/18 en 4 archivos. `pnpm typecheck` limpio. `pnpm build` correcto. Verificación HTTP con `pnpm start`: `/` 307→`/es`, `/es` 200, `/en` 200, `/es/auth/signin` 200, `/en/auth/signin` 200, `/es/auth/callback?code=fake` 307→`/es/auth/auth-code-error` (http, con idioma), `/en/...` 307→`/en/auth/auth-code-error`, `/es/admin` 307→`/es/auth/signin?next=%2Fes%2Fadmin`, RSS/sitemap/health 200.
 
-Pendiente fuera de alcance: el clic final con la cuenta de Google del usuario no se puede automatizar con las herramientas disponibles; se le entrega la URL y la comprobación en Supabase. `ops_heartbeats` necesita ejecutar la nueva migración en SQL Editor.
+Pendiente fuera de alcance: el clic final con la cuenta de Google del usuario no se puede automatizar con las herramientas disponibles; se le entrega la URL y la comprobación en Supabase. El usuario confirmó después que el login funcionó de extremo a extremo. `ops_heartbeats` fue migrado por el usuario; verificado con la anon key: 401 `permission denied` (la tabla existe; anon no tiene grants, por diseño — el workflow usa service_role).
 
 ---
