@@ -37,6 +37,7 @@ function AdminContent({
   locale: string;
 }) {
   const t = useTranslations("nav");
+  const tc = useTranslations("adminComments");
 
   return (
     <section className="space-y-6">
@@ -56,10 +57,10 @@ function AdminContent({
           <h2 className="font-display text-lg">Artículos</h2>
           <p className="font-ui text-sm text-muted">Crear, editar y publicar →</p>
         </Link>
-        <div className="rounded-xl border border-line p-5">
-          <h2 className="font-display text-lg">Comentarios</h2>
-          <p className="font-ui text-sm text-muted">Disponible en Fase 3</p>
-        </div>
+        <Link href={`/${locale}/admin/comments`} className="rounded-xl border border-line p-5 transition-colors hover:border-olive">
+          <h2 className="font-display text-lg">{tc("title")}</h2>
+          <p className="font-ui text-sm text-muted">{tc("reports")} →</p>
+        </Link>
       </div>
 
       <Link href={`/${locale}`} className="font-ui text-sm text-olive hover:underline">

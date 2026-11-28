@@ -107,5 +107,20 @@
     "details": "Details (optional)",
     "unavailable": "Comments are unavailable right now.",
     "error": "The action could not be completed. Please try again."
+  },
+  "adminComments": {
+    "title": "Comments",
+    "reports": "Open reports",
+    "recent": "Recent comments",
+    "none": "No open reports.",
+    "hide": "Hide",
+    "restore": "Restore",
+    "delete": "Delete",
+    "resolve": "Resolve reports",
+    "reasons": "Reasons",
+    "empty": "No comments yet.",
+    "open": "Open",
+    "resolved": "Resolved",
+    "confirmDelete": "Delete this comment? Replies will be kept."
   }
 }
