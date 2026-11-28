@@ -8,6 +8,7 @@ import type { Locale } from "../lib/i18n";
 import {
   buildCommentTree,
   commentStatusLabelKey,
+  visibleCommentCount,
   visibleControls,
   type CommentNode,
   type CommentRow,
@@ -41,6 +42,7 @@ export function CommentsSection({
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
   const tree = useMemo(() => buildCommentTree(rows), [rows]);
+  const visibleCount = useMemo(() => visibleCommentCount(rows), [rows]);
 
   const [body, setBody] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -56,7 +58,7 @@ export function CommentsSection({
     startTransition(async () => {
       const result = await action();
       if (!result.ok) {
-        setError(result.error);
+        setError(t.has(result.error) ? t(result.error) : t("error"));
         return;
       }
       onSuccess?.();
@@ -250,7 +252,12 @@ export function CommentsSection({
 
   return (
     <section id="comments" className="mx-auto mt-12 max-w-3xl border-t border-line pt-8">
-      <h2 className="font-display text-2xl">{t("title")}</h2>
+      <h2 className="font-display text-2xl">
+        {t("title")}{" "}
+        <span className="font-ui text-sm font-normal text-muted">
+          ({t("count", { count: visibleCount })})
+        </span>
+      </h2>
       {unavailable ? (
         <p className="mt-4 font-ui text-sm text-muted">{t("unavailable")}</p>
       ) : (

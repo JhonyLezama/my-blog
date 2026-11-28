@@ -85,6 +85,7 @@
   },
   "comments": {
     "title": "Comentarios",
+    "count": "{count} comentarios",
     "empty": "Todavía no hay comentarios. Sé el primero en escribir.",
     "signIn": "Entra con Google para comentar.",
     "placeholder": "Escribe tu comentario…",
@@ -106,7 +107,16 @@
     "reason_other": "Otro motivo",
     "details": "Detalles (opcional)",
     "unavailable": "Los comentarios no están disponibles ahora.",
-    "error": "No se pudo completar la acción. Inténtalo de nuevo."
+    "error": "No se pudo completar la acción. Inténtalo de nuevo.",
+    "signInRequired": "Debes entrar con Google para continuar.",
+    "parentNotFound": "No se encontró el comentario al que respondes.",
+    "publishFailed": "No se pudo publicar el comentario.",
+    "editExpired": "Ya no puedes editar este comentario.",
+    "editFailed": "No se pudo editar el comentario.",
+    "alreadyReported": "Ya reportaste este comentario.",
+    "ownReport": "No puedes reportar tu propio comentario.",
+    "reportFailed": "No se pudo enviar el reporte.",
+    "invalidId": "Identificador no válido."
   },
   "adminComments": {
     "title": "Comentarios",
@@ -121,6 +131,11 @@
     "empty": "Todavía no hay comentarios.",
     "open": "Abierto",
     "resolved": "Resuelto",
-    "confirmDelete": "¿Eliminar este comentario? Las respuestas se conservarán."
+    "confirmDelete": "¿Eliminar este comentario? Las respuestas se conservarán.",
+    "error": "No se pudo completar la acción.",
+    "sessionExpired": "Sesión caducada.",
+    "updateFailed": "No se pudo actualizar el comentario.",
+    "resolveFailed": "No se pudieron resolver los reportes.",
+    "invalidId": "Identificador no válido."
   }
 }

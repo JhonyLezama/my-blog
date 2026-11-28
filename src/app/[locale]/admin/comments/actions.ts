@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdminPage } from "../../../../lib/admin";
+import { commentIdSchema } from "../../../../lib/comments-validation";
 import type { ActionResult } from "../../blog/[slug]/actions";
 
 export async function setCommentStatus(input: {
@@ -10,37 +11,39 @@ export async function setCommentStatus(input: {
   status: "visible" | "hidden" | "deleted";
 }): Promise<ActionResult> {
   try {
+    const parsedCommentId = commentIdSchema.safeParse(input.commentId);
+    if (!parsedCommentId.success) return { ok: false, error: "invalidId" };
     const supabase = await requireAdminPage(input.locale);
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return { ok: false, error: "Sesión caducada." };
+    if (!user) return { ok: false, error: "sessionExpired" };
 
     const now = new Date().toISOString();
+    const cleared = {
+      hidden_at: null,
+      hidden_by: null,
+      deleted_at: null,
+      deleted_by: null,
+    };
     const patch =
       input.status === "visible"
-        ? {
-            status: input.status,
-            hidden_at: null,
-            hidden_by: null,
-            deleted_at: null,
-            deleted_by: null,
-          }
+        ? { status: input.status, ...cleared }
         : input.status === "hidden"
-          ? { status: input.status, hidden_at: now, hidden_by: user.id }
-          : { status: input.status, deleted_at: now, deleted_by: user.id };
+          ? { ...cleared, status: input.status, hidden_at: now, hidden_by: user.id }
+          : { ...cleared, status: input.status, deleted_at: now, deleted_by: user.id };
 
     const { error } = await supabase
       .from("comments")
       .update(patch)
-      .eq("id", input.commentId);
+      .eq("id", parsedCommentId.data);
 
-    if (error) return { ok: false, error: "No se pudo actualizar el comentario." };
+    if (error) return { ok: false, error: "updateFailed" };
     revalidatePath(`/${input.locale}/admin/comments`);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch {
-    return { ok: false, error: "No se pudo actualizar el comentario." };
+    return { ok: false, error: "updateFailed" };
   }
 }
 
@@ -49,11 +52,13 @@ export async function resolveReports(input: {
   commentId: string;
 }): Promise<ActionResult> {
   try {
+    const parsedCommentId = commentIdSchema.safeParse(input.commentId);
+    if (!parsedCommentId.success) return { ok: false, error: "invalidId" };
     const supabase = await requireAdminPage(input.locale);
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return { ok: false, error: "Sesión caducada." };
+    if (!user) return { ok: false, error: "sessionExpired" };
 
     const { error } = await supabase
       .from("comment_reports")
@@ -62,13 +67,13 @@ export async function resolveReports(input: {
         resolved_by: user.id,
         resolved_at: new Date().toISOString(),
       })
-      .eq("comment_id", input.commentId)
+      .eq("comment_id", parsedCommentId.data)
       .eq("status", "open");
 
-    if (error) return { ok: false, error: "No se pudieron resolver los reportes." };
+    if (error) return { ok: false, error: "resolveFailed" };
     revalidatePath(`/${input.locale}/admin/comments`);
     return { ok: true };
   } catch {
-    return { ok: false, error: "No se pudieron resolver los reportes." };
+    return { ok: false, error: "resolveFailed" };
   }
 }

@@ -9,10 +9,24 @@ export async function fetchComments(
   postId: string
 ): Promise<CommentRow[]> {
   const { data, error } = await supabase
-    .from("comments")
+    .from("comments_public")
     .select(COMMENT_COLUMNS)
     .eq("post_id", postId)
     .order("created_at", { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []) as CommentRow[];
+}
+
+export async function fetchCommentsByIds(
+  supabase: SupabaseClient,
+  ids: string[]
+): Promise<CommentRow[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from("comments")
+    .select(COMMENT_COLUMNS)
+    .in("id", ids);
 
   if (error) throw error;
   return (data ?? []) as CommentRow[];

@@ -5,6 +5,7 @@ import {
   isEditable,
   canReport,
   visibleControls,
+  visibleCommentCount,
   commentStatusLabelKey,
   type CommentRow,
 } from "./comments-tree";
@@ -84,5 +85,16 @@ describe("commentStatusLabelKey", () => {
   it("devuelve la clave i18n de cada estado", () => {
     expect(commentStatusLabelKey("hidden")).toBe("hiddenMarker");
     expect(commentStatusLabelKey("deleted")).toBe("deletedMarker");
+  });
+});
+
+describe("visibleCommentCount", () => {
+  it("cuenta solo los comentarios visibles, no los marcadores de moderación", () => {
+    const rows = [
+      row(A, null, 1),
+      row(B, A, 2, { status: "hidden" }),
+      row("44444444-4444-4444-8444-444444444444", null, 1, { status: "deleted" }),
+    ];
+    expect(visibleCommentCount(rows)).toBe(1);
   });
 });

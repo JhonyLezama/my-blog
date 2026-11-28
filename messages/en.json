@@ -85,6 +85,7 @@
   },
   "comments": {
     "title": "Comments",
+    "count": "{count} comments",
     "empty": "No comments yet. Be the first to write one.",
     "signIn": "Sign in with Google to comment.",
     "placeholder": "Write your comment…",
@@ -106,7 +107,16 @@
     "reason_other": "Other reason",
     "details": "Details (optional)",
     "unavailable": "Comments are unavailable right now.",
-    "error": "The action could not be completed. Please try again."
+    "error": "The action could not be completed. Please try again.",
+    "signInRequired": "Sign in with Google to continue.",
+    "parentNotFound": "The comment you are replying to was not found.",
+    "publishFailed": "The comment could not be posted.",
+    "editExpired": "You can no longer edit this comment.",
+    "editFailed": "The comment could not be edited.",
+    "alreadyReported": "You already reported this comment.",
+    "ownReport": "You cannot report your own comment.",
+    "reportFailed": "The report could not be sent.",
+    "invalidId": "Invalid identifier."
   },
   "adminComments": {
     "title": "Comments",
@@ -121,6 +131,11 @@
     "empty": "No comments yet.",
     "open": "Open",
     "resolved": "Resolved",
-    "confirmDelete": "Delete this comment? Replies will be kept."
+    "confirmDelete": "Delete this comment? Replies will be kept.",
+    "error": "The action could not be completed.",
+    "sessionExpired": "Session expired.",
+    "updateFailed": "The comment could not be updated.",
+    "resolveFailed": "The reports could not be resolved.",
+    "invalidId": "Invalid identifier."
   }
 }

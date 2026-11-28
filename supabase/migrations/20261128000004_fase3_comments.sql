@@ -70,11 +70,28 @@ declare
   parent_row public.comments%rowtype;
 begin
   if TG_OP = 'UPDATE' then
-    if NEW.post_id is distinct from OLD.post_id
+    if NEW.id is distinct from OLD.id
+       or NEW.post_id is distinct from OLD.post_id
        or NEW.author_id is distinct from OLD.author_id
-       or NEW.parent_id is distinct from OLD.parent_id then
-      raise exception 'No puedes cambiar el autor, el articulo o el padre del comentario';
+       or NEW.parent_id is distinct from OLD.parent_id
+       or NEW.created_at is distinct from OLD.created_at
+       or NEW.author_name is distinct from OLD.author_name then
+      raise exception 'No puedes cambiar la identidad, el autor, el articulo o el padre del comentario';
     end if;
+  end if;
+
+  if TG_OP = 'INSERT' and not public.is_admin() then
+    NEW.author_name := coalesce(
+      nullif(auth.jwt() -> 'user_metadata' ->> 'name', ''),
+      nullif(auth.jwt() ->> 'email', ''),
+      'Lector'
+    );
+    NEW.status := 'visible';
+    NEW.hidden_at := null;
+    NEW.hidden_by := null;
+    NEW.deleted_at := null;
+    NEW.deleted_by := null;
+    NEW.edited_at := null;
   end if;
 
   NEW.body := btrim(NEW.body);
@@ -100,8 +117,12 @@ begin
     end if;
   end if;
 
-  if TG_OP = 'UPDATE' and NEW.body is distinct from OLD.body then
-    NEW.edited_at := now();
+  if TG_OP = 'UPDATE' then
+    if NEW.body is distinct from OLD.body then
+      NEW.edited_at := now();
+    else
+      NEW.edited_at := OLD.edited_at;
+    end if;
   end if;
   NEW.updated_at := now();
   return NEW;
@@ -188,22 +209,10 @@ create trigger comments_guard_edit
 -- ------------------------------------------------------------
 alter table public.comments enable row level security;
 
+-- La tabla base solo la leen su autor y el admin; el hilo público usa la vista enmascarada.
 drop policy if exists "Comentarios: lectura publica" on public.comments;
-create policy "Comentarios: lectura publica" on public.comments
-  for select using (
-    author_id = auth.uid()
-    or public.is_admin()
-    or exists (
-      select 1 from public.posts p
-      where p.id = post_id
-        and p.status in ('published', 'scheduled')
-        and p.published_at <= now()
-        and exists (
-          select 1 from public.post_translations t
-          where t.post_id = p.id and t.is_published
-        )
-    )
-  );
+create policy "Comentarios: lectura propia o admin" on public.comments
+  for select to authenticated using (author_id = auth.uid() or public.is_admin());
 
 drop policy if exists "Comentarios: escritura Google" on public.comments;
 create policy "Comentarios: escritura Google" on public.comments
@@ -272,9 +281,38 @@ create policy "Admin: resuelve reportes" on public.comment_reports
   with check (public.is_admin());
 
 -- ------------------------------------------------------------
+-- Vista pública: mantiene los marcadores sin exponer el cuerpo moderado
+-- ------------------------------------------------------------
+create or replace view public.comments_public as
+select
+  c.id,
+  c.post_id,
+  c.author_id,
+  c.parent_id,
+  c.depth,
+  c.author_name,
+  case when c.status = 'visible' then c.body else '' end as body,
+  c.status,
+  c.edited_at,
+  c.created_at
+from public.comments c
+where exists (
+  select 1 from public.posts p
+  where p.id = c.post_id
+    and p.status in ('published', 'scheduled')
+    and p.published_at <= now()
+    and exists (
+      select 1 from public.post_translations t
+      where t.post_id = p.id and t.is_published
+    )
+);
+
+-- ------------------------------------------------------------
 -- Permisos
 -- ------------------------------------------------------------
-grant select on public.comments to anon, authenticated;
+revoke select on public.comments from anon;
+grant select on public.comments to authenticated;
+grant select on public.comments_public to anon, authenticated;
 grant insert, update on public.comments to authenticated;
 grant select, insert, update on public.comment_reports to authenticated;
 revoke delete on public.comments, public.comment_reports from anon, authenticated;

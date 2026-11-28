@@ -9,7 +9,8 @@ describe("mensajes de moderación", () => {
   it("tiene las claves de la cola y las acciones en ambos idiomas", () => {
     const expected = [
       "title", "reports", "recent", "none", "hide", "restore", "delete",
-      "resolve", "reasons", "empty", "open", "resolved", "confirmDelete"
+      "resolve", "reasons", "empty", "open", "resolved", "confirmDelete",
+      "error", "sessionExpired", "updateFailed", "resolveFailed", "invalidId"
     ];
     for (const key of expected) {
       expect(es.adminComments[key], `es.adminComments.${key}`).toBeTruthy();

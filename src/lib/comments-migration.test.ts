@@ -28,4 +28,20 @@ describe("migración de comentarios", () => {
     expect(sql).toContain('drop policy if exists "Comentarios: borrado" on public.comments;');
     expect(sql).not.toMatch(/create policy[^\n]*for delete/i);
   });
+
+  it("impide reiniciar la ventana de edición y suplantar el nombre al insertar", () => {
+    expect(sql).toMatch(/NEW\.created_at is distinct from OLD\.created_at/);
+    expect(sql).toMatch(/NEW\.author_name is distinct from OLD\.author_name/);
+    expect(sql).toContain("TG_OP = 'INSERT' and not public.is_admin()");
+    expect(sql).toContain("NEW.status := 'visible'");
+    expect(sql).toContain("NEW.edited_at := OLD.edited_at");
+  });
+
+  it("expone el hilo en una vista que enmascara el cuerpo de comentarios moderados", () => {
+    expect(sql).toContain("create or replace view public.comments_public as");
+    expect(sql).toContain("case when c.status = 'visible' then c.body else '' end as body");
+    expect(sql).toContain("grant select on public.comments_public to anon, authenticated");
+    expect(sql).toContain("revoke select on public.comments from anon");
+    expect(sql).toContain("for select to authenticated using (author_id = auth.uid() or public.is_admin())");
+  });
 });

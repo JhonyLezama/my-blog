@@ -45,7 +45,7 @@ export function CommentsAdmin({
     setError(null);
     startTransition(async () => {
       const result = await action();
-      if (!result.ok) setError(result.error);
+      if (!result.ok) setError(tc.has(result.error) ? tc(result.error) : tc("error"));
       else router.refresh();
     });
   };

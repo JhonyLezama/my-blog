@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "../../../../lib/supabase/server";
-import { commentBodySchema, commentReportSchema } from "../../../../lib/comments-validation";
+import {
+  commentBodySchema,
+  commentIdSchema,
+  commentReportSchema,
+  postIdSchema,
+} from "../../../../lib/comments-validation";
 import { effectiveParent } from "../../../../lib/comments-tree";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
@@ -18,13 +23,13 @@ function dbError(error: unknown, fallback: string): ActionResult {
   const message = (error as { message?: string } | null)?.message ?? "";
 
   if (code === "23505" || /duplicate/i.test(message)) {
-    return { ok: false, error: "Ya reportaste este comentario." };
+    return { ok: false, error: "alreadyReported" };
   }
   if (/propio comentario|own comment/i.test(message)) {
-    return { ok: false, error: "No puedes reportar tu propio comentario." };
+    return { ok: false, error: "ownReport" };
   }
   if (/edit window/i.test(message)) {
-    return { ok: false, error: "Ya no puedes editar este comentario." };
+    return { ok: false, error: "editExpired" };
   }
   return { ok: false, error: fallback };
 }
@@ -35,23 +40,27 @@ export async function addComment(input: {
   body: string;
 }): Promise<ActionResult> {
   try {
+    const parsedPostId = postIdSchema.safeParse(input.postId);
+    if (!parsedPostId.success) return { ok: false, error: "invalidId" };
     const body = commentBodySchema.parse(input.body);
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return { ok: false, error: "Debes entrar con Google para comentar." };
+    if (!user) return { ok: false, error: "signInRequired" };
 
     let parentId: string | null = null;
     let depth: 1 | 2 | 3 = 1;
     if (input.parentId) {
+      const parsedParentId = commentIdSchema.safeParse(input.parentId);
+      if (!parsedParentId.success) return { ok: false, error: "invalidId" };
       const { data: parent, error: parentError } = await supabase
-        .from("comments")
+        .from("comments_public")
         .select("id, parent_id, depth")
-        .eq("id", input.parentId)
+        .eq("id", parsedParentId.data)
         .maybeSingle();
       if (parentError || !parent) {
-        return { ok: false, error: "No se encontró el comentario al que respondes." };
+        return { ok: false, error: "parentNotFound" };
       }
       const normalized = effectiveParent(parent as ParentRow);
       parentId = normalized.parentId;
@@ -64,7 +73,7 @@ export async function addComment(input: {
     const { data, error } = await supabase
       .from("comments")
       .insert({
-        post_id: input.postId,
+        post_id: parsedPostId.data,
         author_id: user.id,
         parent_id: parentId,
         depth,
@@ -74,11 +83,11 @@ export async function addComment(input: {
       .select("id")
       .single();
 
-    if (error) return dbError(error, "No se pudo publicar el comentario.");
+    if (error) return dbError(error, "publishFailed");
     revalidatePath("/", "layout");
     return { ok: true, id: data?.id };
   } catch {
-    return { ok: false, error: "No se pudo publicar el comentario." };
+    return { ok: false, error: "publishFailed" };
   }
 }
 
@@ -87,23 +96,25 @@ export async function editComment(input: {
   body: string;
 }): Promise<ActionResult> {
   try {
+    const parsedCommentId = commentIdSchema.safeParse(input.commentId);
+    if (!parsedCommentId.success) return { ok: false, error: "invalidId" };
     const body = commentBodySchema.parse(input.body);
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return { ok: false, error: "Debes entrar con Google para editar." };
+    if (!user) return { ok: false, error: "signInRequired" };
 
     const { error } = await supabase
       .from("comments")
-      .update({ body, edited_at: new Date().toISOString() })
-      .eq("id", input.commentId);
+      .update({ body })
+      .eq("id", parsedCommentId.data);
 
-    if (error) return dbError(error, "No se pudo editar el comentario.");
+    if (error) return dbError(error, "editFailed");
     revalidatePath("/", "layout");
     return { ok: true };
   } catch {
-    return { ok: false, error: "No se pudo editar el comentario." };
+    return { ok: false, error: "editFailed" };
   }
 }
 
@@ -118,7 +129,7 @@ export async function reportComment(input: {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return { ok: false, error: "Debes entrar con Google para reportar." };
+    if (!user) return { ok: false, error: "signInRequired" };
 
     const { data, error } = await supabase
       .from("comment_reports")
@@ -131,10 +142,10 @@ export async function reportComment(input: {
       .select("id")
       .single();
 
-    if (error) return dbError(error, "No se pudo enviar el reporte.");
+    if (error) return dbError(error, "reportFailed");
     revalidatePath("/", "layout");
     return { ok: true, id: data?.id };
   } catch (error) {
-    return dbError(error, "No se pudo enviar el reporte.");
+    return dbError(error, "reportFailed");
   }
 }

@@ -8,10 +8,12 @@ const en = JSON.parse(readFileSync(resolve(process.cwd(), "messages/en.json"), "
 describe("mensajes de comentarios", () => {
   it("tiene el mismo conjunto de claves en ambos idiomas", () => {
     const expected = [
-      "title", "empty", "signIn", "placeholder", "submit", "reply", "edit", "report",
+      "title", "count", "empty", "signIn", "placeholder", "submit", "reply", "edit", "report",
       "send", "cancel", "edited", "hiddenMarker", "deletedMarker", "characters",
       "timeLeft", "reportTitle", "reason_spam", "reason_abuse", "reason_offtopic",
-      "reason_other", "details", "unavailable", "error"
+      "reason_other", "details", "unavailable", "error",
+      "signInRequired", "parentNotFound", "publishFailed", "editExpired",
+      "editFailed", "alreadyReported", "ownReport", "reportFailed", "invalidId"
     ];
     for (const key of expected) {
       expect(es.comments[key], `es.comments.${key}`).toBeTruthy();

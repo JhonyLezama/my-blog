@@ -79,6 +79,10 @@ export function visibleControls(
   };
 }
 
+export function visibleCommentCount(rows: CommentRow[]): number {
+  return rows.filter((row) => row.status === "visible").length;
+}
+
 export function commentStatusLabelKey(status: CommentStatus): string {
   if (status === "hidden") return "hiddenMarker";
   if (status === "deleted") return "deletedMarker";
