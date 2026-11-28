@@ -2,7 +2,6 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../app/[locale]/blog/[slug]/actions", () => ({ toggleReaction: vi.fn() }));
 
 import { ReactionButton } from "./reaction-button";

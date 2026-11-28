@@ -5,6 +5,18 @@ interface ReactionCountRow {
   count: number;
 }
 
+export interface LocalReaction {
+  count: number;
+  active: boolean;
+}
+
+export function applyLocalReaction(count: number, active: boolean): LocalReaction {
+  return {
+    count: Math.max(0, active ? count - 1 : count + 1),
+    active: !active,
+  };
+}
+
 export async function fetchReactionCounts(
   supabase: SupabaseClient,
   postId: string

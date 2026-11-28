@@ -1,8 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchReactionCounts, fetchViewerReactions } from "./reactions";
+import {
+  applyLocalReaction,
+  fetchReactionCounts,
+  fetchViewerReactions,
+} from "./reactions";
 
 const COMMENT = "11111111-1111-4111-8111-111111111111";
 const POST = "33333333-3333-4333-8333-333333333333";
+
+describe("applyLocalReaction", () => {
+  it("añade la reacción al instante", () => {
+    expect(applyLocalReaction(2, false)).toEqual({ count: 3, active: true });
+  });
+
+  it("quita la reacción y nunca deja el conteo en negativo", () => {
+    expect(applyLocalReaction(3, true)).toEqual({ count: 2, active: false });
+    expect(applyLocalReaction(0, true)).toEqual({ count: 0, active: false });
+  });
+});
 
 describe("fetchReactionCounts", () => {
   it("devuelve los conteos indexados por comentario", async () => {

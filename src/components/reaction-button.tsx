@@ -1,8 +1,8 @@
 "use client";
 
-import { createElement, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { createElement, useEffect, useState, useTransition } from "react";
 import { toggleReaction } from "../app/[locale]/blog/[slug]/actions";
+import { applyLocalReaction } from "../lib/reactions";
 
 interface ReactionButtonProps {
   commentId: string;
@@ -21,23 +21,32 @@ export function ReactionButton({
   failedLabel,
   signInLabel,
 }: ReactionButtonProps) {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [local, setLocal] = useState<{ count: number; active: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const shown = local ?? { count, active };
+
+  // El servidor sigue siendo la fuente de verdad cuando envía valores nuevos.
+  useEffect(() => {
+    setLocal(null);
+  }, [count, active]);
 
   const onClick = () => {
+    const previous = shown;
+    const next = applyLocalReaction(previous.count, previous.active);
     setError(null);
+    setLocal(next);
+
     startTransition(async () => {
       const result = await toggleReaction({ commentId });
       if (!result.ok) {
+        setLocal(previous);
         setError(
           result.error === "signInRequired" && signInLabel
             ? signInLabel
             : failedLabel
         );
-        return;
       }
-      router.refresh();
     });
   };
 
@@ -49,17 +58,17 @@ export function ReactionButton({
       {
         type: "button",
         "aria-label": reactLabel,
-        "aria-pressed": active,
+        "aria-pressed": shown.active,
         disabled: isPending,
         onClick,
         className: `rounded-full border px-2 py-0.5 font-ui text-xs transition-colors ${
-          active
+          shown.active
             ? "border-olive bg-olive/10 text-olive"
             : "border-line text-muted hover:border-olive hover:text-olive"
         } disabled:opacity-50`,
       },
       "👍",
-      createElement("span", null, String(count))
+      createElement("span", null, String(shown.count))
     ),
     error
       ? createElement(
