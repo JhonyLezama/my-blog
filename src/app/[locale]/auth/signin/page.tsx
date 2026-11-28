@@ -22,7 +22,9 @@ function SignInContent() {
 
     const supabase = createClient();
     const origin = window.location.origin;
-    const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(next)}`;
+    const locale = window.location.pathname.split("/")[1] || "es";
+    const target = next.startsWith("/") ? next : `/${next}`;
+    const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(target.includes(`/${locale}`) ? target : `/${locale}${target}`)}`;
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",

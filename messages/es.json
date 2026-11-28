@@ -1,0 +1,39 @@
+{
+  "brand": {
+    "name": "Aliento",
+    "tagline": "Fe, salud y vida cotidiana"
+  },
+  "nav": {
+    "home": "Inicio",
+    "categories": "Categorías",
+    "testimonials": "Testimonios",
+    "admin": "Panel",
+    "signIn": "Entrar",
+    "signOut": "Salir"
+  },
+  "home": {
+    "eyebrow": "Blog personal",
+    "title": "Palabras que dan aliento",
+    "subtitle": "Reflexiones, testimonios y consejos de salud desde la fe adventista.",
+    "latest": "Últimas entradas",
+    "featured": "Destacado",
+    "empty": "Todavía no hay artículos publicados."
+  },
+  "post": {
+    "readingTime": "{minutes} min de lectura",
+    "published": "Publicado el {date}",
+    "related": "También te puede interesar",
+    "share": "Compartir",
+    "back": "Volver al inicio"
+  },
+  "verse": {
+    "ofTheDay": "Versículo del día"
+  },
+  "footer": {
+    "rights": "Todos los derechos reservados"
+  },
+  "theme": {
+    "light": "Activar modo claro",
+    "dark": "Activar modo oscuro"
+  }
+}

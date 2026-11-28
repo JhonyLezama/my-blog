@@ -1,15 +1,21 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { createClient } from "@/lib/supabase/server";
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/auth/signin?next=/admin");
+    redirect(`/${locale}/auth/signin?next=/${locale}/admin`);
   }
 
   const { data: profile } = await supabase
@@ -17,6 +23,20 @@ export default async function AdminPage() {
     .select("role, display_name")
     .eq("id", user.id)
     .single();
+
+  return <AdminContent name={profile?.display_name ?? user.email ?? ""} role={profile?.role ?? "reader"} locale={locale} />;
+}
+
+function AdminContent({
+  name,
+  role,
+  locale,
+}: {
+  name: string;
+  role: string;
+  locale: string;
+}) {
+  const t = useTranslations("nav");
 
   return (
     <section className="space-y-6">
@@ -27,8 +47,8 @@ export default async function AdminPage() {
 
       <div className="rounded-xl border border-line bg-surface p-6">
         <p className="font-ui text-sm text-muted">Sesión activa</p>
-        <p className="font-display text-xl">{profile?.display_name ?? user.email}</p>
-        <p className="mt-1 font-ui text-xs text-muted">Rol: {profile?.role ?? "reader"}</p>
+        <p className="font-display text-xl">{name}</p>
+        <p className="mt-1 font-ui text-xs text-muted">Rol: {role}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -42,8 +62,8 @@ export default async function AdminPage() {
         </div>
       </div>
 
-      <Link href="/" className="font-ui text-sm text-olive hover:underline">
-        ← Volver a la portada
+      <Link href={`/${locale}`} className="font-ui text-sm text-olive hover:underline">
+        ← {t("home")}
       </Link>
     </section>
   );

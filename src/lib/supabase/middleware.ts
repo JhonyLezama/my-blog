@@ -1,9 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isLocale } from "@/lib/i18n";
 
 /**
- * Actualiza la sesión de Supabase en las cookies del request/response.
- * Se llama desde el middleware global de Next.js.
+ * Refresca la sesión de Supabase en las cookies y protege /{locale}/admin.
+ * Devuelve la respuesta que debe proseguir (o una redirección al login).
  */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -29,16 +30,18 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  // IMPORTANTE: getUser() renueva el token si está a punto de expirar.
-  // No lo sustituyas por getSession() sin verificar antes.
+  // getUser() renueva el token si está a punto de expirar.
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // /admin está protegido: solo usuarios autenticados
-  if (!user && request.nextUrl.pathname.startsWith("/admin")) {
+  const segments = request.nextUrl.pathname.split("/").filter(Boolean);
+  const locale = segments[0] && isLocale(segments[0]) ? segments[0] : "es";
+  const isAdminRoute = segments[1] === "admin";
+
+  if (!user && isAdminRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = "/auth/signin";
+    url.pathname = `/${locale}/auth/signin`;
     url.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(url);
   }

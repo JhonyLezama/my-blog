@@ -6,9 +6,10 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
 
   // Parámetro "next" para volver a la página de origen tras el login.
-  let next = searchParams.get("next") ?? "/";
-  if (!next.startsWith("/")) {
-    next = "/";
+  // Siempre debe incluir el prefijo de idioma para no rebotar al middleware.
+  let next = searchParams.get("next") ?? "/es";
+  if (!next.startsWith("/") || next === "/") {
+    next = "/es";
   }
 
   if (code) {

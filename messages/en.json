@@ -1,0 +1,39 @@
+{
+  "brand": {
+    "name": "Aliento",
+    "tagline": "Faith, health and everyday life"
+  },
+  "nav": {
+    "home": "Home",
+    "categories": "Categories",
+    "testimonials": "Testimonies",
+    "admin": "Admin",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "home": {
+    "eyebrow": "Personal blog",
+    "title": "Words that bring encouragement",
+    "subtitle": "Reflections, testimonies and health advice from an Adventist perspective.",
+    "latest": "Latest posts",
+    "featured": "Featured",
+    "empty": "No posts published yet."
+  },
+  "post": {
+    "readingTime": "{minutes} min read",
+    "published": "Published on {date}",
+    "related": "You may also like",
+    "share": "Share",
+    "back": "Back to home"
+  },
+  "verse": {
+    "ofTheDay": "Verse of the day"
+  },
+  "footer": {
+    "rights": "All rights reserved"
+  },
+  "theme": {
+    "light": "Switch to light mode",
+    "dark": "Switch to dark mode"
+  }
+}
