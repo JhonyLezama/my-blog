@@ -1,35 +1,29 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isLocale, defaultLocale } from "@/lib/i18n";
+import { normalizeNext, buildAuthErrorUrl, publicBaseUrl } from "@/lib/auth-urls";
 
-export async function GET(request: Request) {
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ locale: string }> }
+) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
 
-  // Parámetro "next" para volver a la página de origen tras el login.
-  // Siempre debe incluir el prefijo de idioma para no rebotar al middleware.
-  let next = searchParams.get("next") ?? "/es";
-  if (!next.startsWith("/") || next === "/") {
-    next = "/es";
-  }
+  const { locale: rawLocale } = await params;
+  const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  const next = normalizeNext(searchParams.get("next"), locale);
+
+  const base = publicBaseUrl(origin, request.headers);
 
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      const forwardedHost = request.headers.get("x-forwarded-host");
-      const isLocalEnv = process.env.NODE_ENV === "development";
-
-      if (isLocalEnv) {
-        return NextResponse.redirect(`${origin}${next}`);
-      } else if (forwardedHost) {
-        return NextResponse.redirect(`https://${forwardedHost}${next}`);
-      } else {
-        return NextResponse.redirect(`${origin}${next}`);
-      }
+      return NextResponse.redirect(`${base}${next}`);
     }
   }
 
-  // Si falla el intercambio de código, vuelve a una página de error.
-  return NextResponse.redirect(`${origin}/auth/auth-code-error`);
+  return NextResponse.redirect(buildAuthErrorUrl(base, locale));
 }

@@ -28,3 +28,21 @@ Ruling: la migración SQL se guardó en `supabase/migrations/` pero **aún no es
 Docs restaurados en versión consolidada (spec y plan), porque los originales se perdieron al reinicializar el repo. Coste: wording distinto, decisiones equivalentes.
 
 ---
+
+## Verificación de login con Google (mismo día)
+
+Finding: la migración Fase 1 ya estaba aplicada en Supabase al verificar — `categories`, `posts`, `post_translations` y `profiles` devuelven 200 con la anon key; 5 categorías semilla presentes; `/auth/v1/settings` confirma `google: true`. `ops_heartbeats` sí seguía ausente (404).
+
+Finding: `/auth/v1/authorize?provider=google&redirect_to=...` devuelve 302 a `accounts.google.com` para `/auth/callback`, `/es/auth/callback` y `/en/auth/callback`. Las redirect URLs están permitidas (wildcard), así que no son el bloqueo.
+
+Root cause de la inconsistencia de auth: Fase 1 movió `src/app/auth` a `src/app/[locale]/auth` pero tres URLs quedaron sin prefijo — `redirectTo` en signin, redirect de error en callback y `href` en auth-code-error. Funcionaban por el middleware de next-intl, pero con un salto extra y perdiendo el idioma del usuario.
+
+Ruling: extraer `src/lib/auth-urls.ts` con helpers puros (`normalizeNext`, `buildOAuthRedirectTo`, `buildAuthErrorUrl`, `publicBaseUrl`) y testearlos con Vitest antes de tocar los componentes. Coste: un módulo nuevo, reversible.
+
+Second root cause encontrado durante la verificación: `next start` rellena `x-forwarded-host` desde `Host`, y el callback asumía que eso implicaba HTTPS → `https://localhost:3000/...` tras un login fallido. `publicBaseUrl` deriva el protocolo de `x-forwarded-proto` y solo asume https si el host reenviado difiere del local.
+
+Tests: `auth-urls.test.ts` RED 11 fallos → GREEN 18/18 en 4 archivos. `pnpm typecheck` limpio. `pnpm build` correcto. Verificación HTTP con `pnpm start`: `/` 307→`/es`, `/es` 200, `/en` 200, `/es/auth/signin` 200, `/en/auth/signin` 200, `/es/auth/callback?code=fake` 307→`/es/auth/auth-code-error` (http, con idioma), `/en/...` 307→`/en/auth/auth-code-error`, `/es/admin` 307→`/es/auth/signin?next=%2Fes%2Fadmin`, RSS/sitemap/health 200.
+
+Pendiente fuera de alcance: el clic final con la cuenta de Google del usuario no se puede automatizar con las herramientas disponibles; se le entrega la URL y la comprobación en Supabase. `ops_heartbeats` necesita ejecutar la nueva migración en SQL Editor.
+
+---

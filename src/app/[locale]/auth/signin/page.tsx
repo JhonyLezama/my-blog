@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { buildOAuthRedirectTo } from "@/lib/auth-urls";
+import { isLocale, defaultLocale } from "@/lib/i18n";
 import { Suspense } from "react";
 
 function SignInContent() {
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/";
+  const next = searchParams.get("next");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -22,9 +24,9 @@ function SignInContent() {
 
     const supabase = createClient();
     const origin = window.location.origin;
-    const locale = window.location.pathname.split("/")[1] || "es";
-    const target = next.startsWith("/") ? next : `/${next}`;
-    const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(target.includes(`/${locale}`) ? target : `/${locale}${target}`)}`;
+    const rawLocale = window.location.pathname.split("/")[1];
+    const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+    const redirectTo = buildOAuthRedirectTo(origin, locale, next);
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
