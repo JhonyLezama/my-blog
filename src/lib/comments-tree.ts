@@ -7,6 +7,7 @@ export interface CommentRow {
   parent_id: string | null;
   depth: number;
   author_name: string;
+  author_avatar_url?: string | null;
   body: string;
   status: CommentStatus;
   edited_at: string | null;

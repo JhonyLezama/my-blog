@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { CommentAvatar } from "./comment-avatar";
 import type { Locale } from "../lib/i18n";
 import {
   buildCommentTree,
@@ -73,10 +74,17 @@ export function CommentsSection({
     return (
       <li key={node.id} className="border-l border-line pl-4">
         <div className="space-y-2 py-3">
-          <p className="font-ui text-xs text-muted">
-            {node.author_name}
-            {node.edited_at ? ` · ${t("edited")}` : ""}
-          </p>
+          <div className="flex items-center gap-2">
+            <CommentAvatar
+              authorId={node.author_id}
+              authorName={node.author_name}
+              avatarUrl={node.author_avatar_url}
+            />
+            <p className="font-ui text-xs text-muted">
+              {node.author_name}
+              {node.edited_at ? ` · ${t("edited")}` : ""}
+            </p>
+          </div>
           {labelKey === "visible" ? (
             <p className="font-reading text-sm whitespace-pre-wrap">{node.body}</p>
           ) : (

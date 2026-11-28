@@ -1,21 +1,39 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CommentRow, CommentStatus } from "./comments-tree";
 
-export const COMMENT_COLUMNS =
+const COMMENT_BASE_COLUMNS =
   "id, post_id, author_id, parent_id, depth, author_name, body, status, edited_at, created_at";
+export const COMMENT_COLUMNS = `${COMMENT_BASE_COLUMNS}, author_avatar_url`;
+
+type CommentQuery = (columns: string) => PromiseLike<{
+  data: unknown[] | null;
+  error: { code?: string; message: string } | null;
+}>;
+
+async function fetchWithAvatarFallback(query: CommentQuery): Promise<CommentRow[]> {
+  const first = await query(COMMENT_COLUMNS);
+  if (!first.error) return (first.data ?? []) as CommentRow[];
+  if (first.error.code !== "42703") throw first.error;
+
+  const fallback = await query(COMMENT_BASE_COLUMNS);
+  if (fallback.error) throw fallback.error;
+  return (fallback.data ?? []).map((row) => ({
+    ...(row as CommentRow),
+    author_avatar_url: null,
+  }));
+}
 
 export async function fetchComments(
   supabase: SupabaseClient,
   postId: string
 ): Promise<CommentRow[]> {
-  const { data, error } = await supabase
-    .from("comments_public")
-    .select(COMMENT_COLUMNS)
-    .eq("post_id", postId)
-    .order("created_at", { ascending: true });
-
-  if (error) throw error;
-  return (data ?? []) as CommentRow[];
+  return fetchWithAvatarFallback((columns) =>
+    supabase
+      .from("comments_public")
+      .select(columns)
+      .eq("post_id", postId)
+      .order("created_at", { ascending: true })
+  );
 }
 
 export async function fetchCommentsByIds(
@@ -23,13 +41,9 @@ export async function fetchCommentsByIds(
   ids: string[]
 ): Promise<CommentRow[]> {
   if (ids.length === 0) return [];
-  const { data, error } = await supabase
-    .from("comments")
-    .select(COMMENT_COLUMNS)
-    .in("id", ids);
-
-  if (error) throw error;
-  return (data ?? []) as CommentRow[];
+  return fetchWithAvatarFallback((columns) =>
+    supabase.from("comments").select(columns).in("id", ids)
+  );
 }
 
 export async function fetchModerationComments(
@@ -37,15 +51,14 @@ export async function fetchModerationComments(
   status: CommentStatus,
   limit = 50
 ): Promise<CommentRow[]> {
-  const { data, error } = await supabase
-    .from("comments")
-    .select(COMMENT_COLUMNS)
-    .eq("status", status)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-
-  if (error) throw error;
-  return (data ?? []) as CommentRow[];
+  return fetchWithAvatarFallback((columns) =>
+    supabase
+      .from("comments")
+      .select(columns)
+      .eq("status", status)
+      .order("created_at", { ascending: false })
+      .limit(limit)
+  );
 }
 
 export async function fetchPostTitles(
