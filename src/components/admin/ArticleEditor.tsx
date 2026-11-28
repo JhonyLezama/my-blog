@@ -10,7 +10,7 @@ import type { PartialBlock } from "@blocknote/core";
 import { Link, useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { slugify } from "@/lib/slug";
-import { publicUrl } from "@/lib/media";
+import { mediaUrl } from "@/lib/media";
 import type { ArticleInput } from "@/lib/admin-validation";
 import {
   saveArticle,
@@ -282,19 +282,25 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
     body.append("file", prepared);
     body.append("alt", file.name);
     const response = await fetch("/api/media/upload", { method: "POST", body });
+    const payload = (await response.json().catch(() => ({}))) as {
+      error?: string;
+      path?: string;
+    };
     if (!response.ok) {
-      const payload = (await response.json().catch(() => ({}))) as { error?: string };
       setMediaError(payload.error ?? t("saveError"));
     } else {
       await loadMedia();
+      if (payload.path) insertImage({ path: payload.path, alt_text: file.name });
     }
     setUploading(false);
   }
 
-  function insertImage(item: MediaItem) {
-    const variant = item.variants?.["800"] ?? "800";
-    const path = `${item.path}-${variant}.webp`;
-    const url = publicUrl(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", path);
+  function insertImage(item: Pick<MediaItem, "path" | "alt_text">) {
+    const url = mediaUrl(
+      process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+      item.path,
+      "800"
+    );
     const block = [
       {
         type: "image",
@@ -564,9 +570,10 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={publicUrl(
+                      src={mediaUrl(
                         process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-                        `${item.path}-400.webp`
+                        item.path,
+                        "400"
                       )}
                       alt={item.alt_text ?? ""}
                       className="aspect-video w-full rounded object-cover"

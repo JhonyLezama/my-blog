@@ -24,7 +24,20 @@ export function buildVariantMap(uuid: string): Record<VariantName, string> {
   };
 }
 
-/** URL pública de un objeto del bucket `media`. */
+/**
+ * URL pública de un objeto del bucket `media`.
+ * `path` es la ruta guardada en BD (`media/2026/11/uuid-800.webp`), así que el
+ * bucket hay que anteponerlo: la clave real dentro de `media` incluye `media/`.
+ */
 export function publicUrl(baseUrl: string, path: string): string {
-  return `${baseUrl.replace(/\/$/, "")}/storage/v1/object/public/${path}`;
+  return `${baseUrl.replace(/\/$/, "")}/storage/v1/object/public/media/${path}`;
+}
+
+/** URL pública de una variante a partir de la ruta base guardada en BD. */
+export function mediaUrl(
+  baseUrl: string,
+  base: string,
+  variant: VariantName
+): string {
+  return publicUrl(baseUrl, objectPath(base, variant));
 }

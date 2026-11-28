@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { createClient } from "@/lib/supabase/server";
 import { processImage } from "@/lib/image-pipeline";
-import { VARIANTS, mediaBasePath, objectPath, buildVariantMap, publicUrl } from "@/lib/media";
+import { VARIANTS, mediaBasePath, buildVariantMap, mediaUrl } from "@/lib/media";
 
 export const runtime = "nodejs";
 
@@ -88,9 +88,6 @@ export async function POST(request: Request) {
   return NextResponse.json({
     path: base,
     variants,
-    url: publicUrl(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      objectPath(base, "original")
-    ),
+    url: mediaUrl(process.env.NEXT_PUBLIC_SUPABASE_URL!, base, "original"),
   });
 }

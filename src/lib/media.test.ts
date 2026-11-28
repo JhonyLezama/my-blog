@@ -5,6 +5,7 @@ import {
   objectPath,
   buildVariantMap,
   publicUrl,
+  mediaUrl,
 } from "./media";
 
 describe("mediaBasePath", () => {
@@ -30,9 +31,17 @@ describe("objectPath y buildVariantMap", () => {
 });
 
 describe("publicUrl", () => {
-  it("compone la URL pública sin duplicar barras", () => {
+  it("antepone el bucket a la ruta guardada, que ya incluye media/", () => {
     expect(publicUrl("https://x.supabase.co/", "media/2026/11/abc-800.webp")).toBe(
-      "https://x.supabase.co/storage/v1/object/public/media/2026/11/abc-800.webp"
+      "https://x.supabase.co/storage/v1/object/public/media/media/2026/11/abc-800.webp"
+    );
+  });
+});
+
+describe("mediaUrl", () => {
+  it("compone desde la ruta base sin duplicar el nombre de la variante", () => {
+    expect(mediaUrl("https://x.supabase.co/", "media/2026/11/abc", "800")).toBe(
+      "https://x.supabase.co/storage/v1/object/public/media/media/2026/11/abc-800.webp"
     );
   });
 });

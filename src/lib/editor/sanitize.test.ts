@@ -23,6 +23,31 @@ describe("sanitizeArticleHtml", () => {
     expect(out).toContain('class="prose-verse"');
   });
 
+  it("conserva la referencia del bloque Versículo exportado por el editor", () => {
+    const out = sanitizeArticleHtml(
+      '<aside class="prose-verse"><p>Porque Dios amó al mundo</p><cite>Juan 3:16</cite></aside>'
+    );
+    expect(out).toContain('class="prose-verse"');
+    expect(out).toContain("<cite>Juan 3:16</cite>");
+  });
+
+  it("conserva el texto del bloque Aviso de salud exportado por el editor", () => {
+    const out = sanitizeArticleHtml(
+      '<aside class="prose-health"><p>Consulta a tu médico</p></aside>'
+    );
+    expect(out).toContain('class="prose-health"');
+    expect(out).toContain("Consulta a tu médico");
+  });
+
+  it("conserva el vídeo y su pie exportados por el editor", () => {
+    const out = sanitizeArticleHtml(
+      '<figure class="prose-video"><iframe src="https://www.youtube-nocookie.com/embed/abc123" title="Vídeo" loading="lazy" allowfullscreen></iframe><figcaption>Mi testimonio</figcaption></figure>'
+    );
+    expect(out).toContain('class="prose-video"');
+    expect(out).toContain("youtube-nocookie.com/embed/abc123");
+    expect(out).toContain("Mi testimonio");
+  });
+
   it("solo permite iframes de los hosts de vídeo aprobados", () => {
     const good = '<iframe src="https://www.youtube-nocookie.com/embed/abc"></iframe>';
     const bad = '<iframe src="https://evil.example/embed"></iframe>';

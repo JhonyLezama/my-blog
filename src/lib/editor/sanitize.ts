@@ -5,7 +5,7 @@ const BLOCK_CLASSES = ["prose-verse", "prose-health", "prose-video"];
 const ALLOWED_TAGS = [
   "p", "br", "strong", "em", "b", "i", "u", "h2", "h3", "h4",
   "ul", "ol", "li", "blockquote", "code", "pre", "a", "img",
-  "figure", "figcaption", "aside", "iframe",
+  "figure", "figcaption", "aside", "iframe", "cite",
 ];
 
 /** Convierte una URL de vídeo permitida en su URL de incrustación. */
