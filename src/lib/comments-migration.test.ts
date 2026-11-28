@@ -1,0 +1,31 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const sql = readFileSync(
+  resolve(process.cwd(), "supabase/migrations/20261128000004_fase3_comments.sql"),
+  "utf8"
+);
+
+describe("migración de comentarios", () => {
+  it("crea las tablas y el índice del árbol", () => {
+    expect(sql).toContain("create table if not exists public.comments");
+    expect(sql).toContain("create table if not exists public.comment_reports");
+    expect(sql).toContain("comments_post_tree_idx");
+    expect(sql).toContain("unique (comment_id, reporter_id)");
+  });
+
+  it("define los tres triggers y la comprobación de Google", () => {
+    expect(sql).toContain("comments_normalize_tree");
+    expect(sql).toContain("comments_sync_count");
+    expect(sql).toContain("comments_guard_edit");
+    expect(sql).toContain("interval '15 minutes'");
+    expect(sql).toContain("app_metadata");
+  });
+
+  it("exige is_admin para moderar y niega borrado físico", () => {
+    expect(sql).toContain("is_admin()");
+    expect(sql).toContain('drop policy if exists "Comentarios: borrado" on public.comments;');
+    expect(sql).not.toMatch(/create policy[^\n]*for delete/i);
+  });
+});
