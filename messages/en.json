@@ -82,5 +82,30 @@
     "titleRequired": "Enter a title of at least 3 characters in Spanish or English.",
     "titleMin": "The title must be at least 3 characters long.",
     "scheduleRequired": "Choose a publish date before scheduling."
+  },
+  "comments": {
+    "title": "Comments",
+    "empty": "No comments yet. Be the first to write one.",
+    "signIn": "Sign in with Google to comment.",
+    "placeholder": "Write your comment…",
+    "submit": "Post comment",
+    "reply": "Reply",
+    "edit": "Edit",
+    "report": "Report",
+    "send": "Send",
+    "cancel": "Cancel",
+    "edited": "(edited)",
+    "hiddenMarker": "Comment hidden by moderation",
+    "deletedMarker": "Comment deleted",
+    "characters": "{count}/2000 characters",
+    "timeLeft": "You can edit for {minutes} more minutes",
+    "reportTitle": "Report comment",
+    "reason_spam": "Spam",
+    "reason_abuse": "Harassment or offensive language",
+    "reason_offtopic": "Off topic",
+    "reason_other": "Other reason",
+    "details": "Details (optional)",
+    "unavailable": "Comments are unavailable right now.",
+    "error": "The action could not be completed. Please try again."
   }
 }

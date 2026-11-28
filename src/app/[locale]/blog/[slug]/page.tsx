@@ -6,6 +6,8 @@ import { readingMinutes } from "@/lib/reading-time";
 import { isPubliclyVisible, publicVisibilityQuery } from "@/lib/posts-visibility";
 import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
 import { ArticleView } from "@/components/ArticleView";
+import { CommentsSection } from "@/components/comments-section";
+import { fetchComments, getCommentViewer } from "@/lib/comments";
 
 export const revalidate = 60;
 
@@ -64,7 +66,7 @@ export default async function PostPage({
     .from("post_translations")
     .select(
       `title, excerpt, content_html, seo_title, seo_description,
-       posts!inner(status, published_at, reading_minutes,
+       posts!inner(id, status, published_at, reading_minutes,
          categories(slug, name_es, name_en))`
     )
     .eq("locale", locale)
@@ -87,6 +89,7 @@ export default async function PostPage({
     content_html: string;
     posts: {
       published_at: string | null;
+      id: string;
       reading_minutes: number;
       categories: { slug: string; name_es: string; name_en: string } | null;
     };
@@ -98,6 +101,16 @@ export default async function PostPage({
     : "";
   const categoryName =
     locale === "en" ? post.posts?.categories?.name_en : post.posts?.categories?.name_es;
+
+  let comments: Awaited<ReturnType<typeof fetchComments>> = [];
+  let viewer: { id: string; name: string } | null = null;
+  let commentsUnavailable = false;
+  try {
+    comments = await fetchComments(supabase, post.posts.id);
+    viewer = await getCommentViewer(supabase);
+  } catch {
+    commentsUnavailable = true;
+  }
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -123,6 +136,13 @@ export default async function PostPage({
         date={date}
         category={categoryName ?? ""}
         locale={locale}
+      />
+      <CommentsSection
+        postId={post.posts.id}
+        rows={comments}
+        viewer={viewer}
+        locale={locale}
+        unavailable={commentsUnavailable}
       />
     </>
   );

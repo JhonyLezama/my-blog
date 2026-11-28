@@ -82,5 +82,30 @@
     "titleRequired": "Escribe un título de al menos 3 caracteres en español o inglés.",
     "titleMin": "El título debe tener al menos 3 caracteres.",
     "scheduleRequired": "Elige la fecha de publicación antes de programar."
+  },
+  "comments": {
+    "title": "Comentarios",
+    "empty": "Todavía no hay comentarios. Sé el primero en escribir.",
+    "signIn": "Entra con Google para comentar.",
+    "placeholder": "Escribe tu comentario…",
+    "submit": "Publicar comentario",
+    "reply": "Responder",
+    "edit": "Editar",
+    "report": "Reportar",
+    "send": "Enviar",
+    "cancel": "Cancelar",
+    "edited": "(editado)",
+    "hiddenMarker": "Comentario oculto por moderación",
+    "deletedMarker": "Comentario eliminado",
+    "characters": "{count}/2000 caracteres",
+    "timeLeft": "Puedes editar durante {minutes} min más",
+    "reportTitle": "Reportar comentario",
+    "reason_spam": "Spam",
+    "reason_abuse": "Acoso o lenguaje ofensivo",
+    "reason_offtopic": "Fuera de tema",
+    "reason_other": "Otro motivo",
+    "details": "Detalles (opcional)",
+    "unavailable": "Los comentarios no están disponibles ahora.",
+    "error": "No se pudo completar la acción. Inténtalo de nuevo."
   }
 }
