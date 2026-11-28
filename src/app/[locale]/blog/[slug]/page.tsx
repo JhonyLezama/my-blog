@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { readingMinutes } from "@/lib/reading-time";
+import { isPubliclyVisible, publicVisibilityQuery } from "@/lib/posts-visibility";
 
 export const revalidate = 60;
 
@@ -17,12 +18,17 @@ export async function generateMetadata({
   if (!isLocale(locale)) return {};
 
   const supabase = await createClient();
+  const visibility = publicVisibilityQuery();
   const { data } = await supabase
     .from("post_translations")
-    .select("title, excerpt, seo_title, seo_description, slug")
+    .select(
+      "title, excerpt, seo_title, seo_description, slug, posts!inner(status, published_at)"
+    )
     .eq("locale", locale)
     .eq("slug", slug)
     .eq("is_published", true)
+    .in("posts.status", visibility.statuses)
+    .lte("posts.published_at", visibility.until)
     .maybeSingle();
 
   if (!data) return {};
@@ -53,6 +59,7 @@ export default async function PostPage({
   if (!isLocale(locale)) notFound();
 
   const supabase = await createClient();
+  const visibility = publicVisibilityQuery();
   const { data } = await supabase
     .from("post_translations")
     .select(
@@ -63,10 +70,16 @@ export default async function PostPage({
     .eq("locale", locale)
     .eq("slug", slug)
     .eq("is_published", true)
-    .eq("posts.status", "published")
+    .in("posts.status", visibility.statuses)
+    .lte("posts.published_at", visibility.until)
     .maybeSingle();
 
   if (!data) notFound();
+
+  const visiblePost = data as unknown as { posts: { status: string; published_at: string | null } };
+  if (!isPubliclyVisible({ status: visiblePost.posts.status, publishedAt: visiblePost.posts.published_at })) {
+    notFound();
+  }
 
   const post = data as unknown as {
     title: string;

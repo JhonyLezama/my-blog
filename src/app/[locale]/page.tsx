@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isLocale } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 import { buildPostQuery } from "@/lib/posts";
+import { publicVisibilityQuery } from "@/lib/posts-visibility";
 
 export const revalidate = 60;
 
@@ -32,6 +33,7 @@ export default async function HomePage({
   } = await supabase.auth.getUser();
 
   const q = buildPostQuery({ locale });
+  const visibility = publicVisibilityQuery();
   const { data: posts } = await supabase
     .from("post_translations")
     .select(
@@ -41,8 +43,9 @@ export default async function HomePage({
     )
     .eq("locale", q.locale)
     .eq("is_published", true)
-    .eq("posts.status", "published")
-    .order("published_at", { ascending: false })
+    .in("posts.status", visibility.statuses)
+    .lte("posts.published_at", visibility.until)
+    .order(visibility.orderBy, { ascending: false })
     .limit(q.limit);
 
   const rows = ((posts ?? []) as unknown as Array<{

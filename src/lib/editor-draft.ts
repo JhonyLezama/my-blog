@@ -1,0 +1,42 @@
+/** Tipos y borradores vacíos compartidos entre el panel (server) y el editor (client). */
+
+export type EditorLocale = "es" | "en";
+
+export interface EditorTranslation {
+  locale: EditorLocale;
+  title: string;
+  slug: string;
+  excerpt: string;
+  contentJson: unknown;
+  contentHtml: string;
+  seoTitle: string;
+  seoDescription: string;
+  isPublished: boolean;
+}
+
+export interface EditorInitialData {
+  id?: string;
+  status: string;
+  categoryId: string | null;
+  scheduledFor: string | null;
+  categories: Array<{ id: string; name_es: string; name_en: string }>;
+  translations: Record<EditorLocale, EditorTranslation>;
+}
+
+export function emptyTranslation(locale: EditorLocale): EditorTranslation {
+  return {
+    locale,
+    title: "",
+    slug: "",
+    excerpt: "",
+    contentJson: [{ type: "paragraph" }],
+    contentHtml: "<p></p>",
+    seoTitle: "",
+    seoDescription: "",
+    isPublished: false,
+  };
+}
+
+export function emptyTranslations(): Record<EditorLocale, EditorTranslation> {
+  return { es: emptyTranslation("es"), en: emptyTranslation("en") };
+}

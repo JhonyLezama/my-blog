@@ -52,10 +52,10 @@ function AdminContent({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-line p-5">
+        <Link href={`/${locale}/admin/articles`} className="rounded-xl border border-line p-5 transition-colors hover:border-olive">
           <h2 className="font-display text-lg">Artículos</h2>
-          <p className="font-ui text-sm text-muted">Disponible en Fase 2</p>
-        </div>
+          <p className="font-ui text-sm text-muted">Crear, editar y publicar →</p>
+        </Link>
         <div className="rounded-xl border border-line p-5">
           <h2 className="font-display text-lg">Comentarios</h2>
           <p className="font-ui text-sm text-muted">Disponible en Fase 3</p>

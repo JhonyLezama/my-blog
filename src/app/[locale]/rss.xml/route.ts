@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { isLocale } from "@/lib/i18n";
+import { publicVisibilityQuery } from "@/lib/posts-visibility";
 
-export const revalidate = 3600;
+export const revalidate = 60;
 
 function escapeXml(value: string): string {
   return value
@@ -22,13 +23,15 @@ export async function GET(
 
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const supabase = await createClient();
+  const visibility = publicVisibilityQuery();
   const { data } = await supabase
     .from("post_translations")
     .select("title, slug, excerpt, posts!inner(published_at, status)")
     .eq("locale", locale)
     .eq("is_published", true)
-    .eq("posts.status", "published")
-    .order("posts.published_at", { ascending: false });
+    .in("posts.status", visibility.statuses)
+    .lte("posts.published_at", visibility.until)
+    .order(visibility.orderBy, { ascending: false });
 
   const items = (data ?? []) as unknown as Array<{
     title: string;
