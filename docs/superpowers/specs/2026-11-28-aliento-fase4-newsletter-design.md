@@ -53,7 +53,7 @@ Tabla `public.newsletter_subscribers`:
 
 Funciones:
 
-- `public.newsletter_subscribe(p_email text, p_locale text, p_source text) returns uuid` — normaliza el email; si el email existe y está `confirmed`, devuelve su `id` sin cambios; si está `unsubscribed`, vuelve a `pending`, regenera `confirm_token` y limpia `confirmed_at`/`unsubscribed_at`; si está `pending`, devuelve el `id` existente sin regenerar tokens (evita correos duplicados por reenvío del formulario). Devuelve el `id`; el servidor consulta los tokens resultantes.
+- `public.newsletter_subscribe(p_email text, p_locale text, p_source text) returns table(id uuid, confirm_token uuid, unsubscribe_token uuid, send_confirmation boolean)` — normaliza el email. Fila nueva: `send_confirmation = true`. Ya `confirmed`: devuelve la fila sin cambios y `send_confirmation = false`. Ya `unsubscribed`: vuelve a `pending`, regenera `confirm_token`, limpia `confirmed_at`/`unsubscribed_at` y devuelve `send_confirmation = true`. Ya `pending`: devuelve la fila sin regenerar tokens y con `send_confirmation = false` (evita correos duplicados por reenvío del formulario). La tabla no permite `select` pública, así que la función entrega los tokens al servidor.
 - `public.newsletter_confirm(p_token uuid) returns text` — si la fila está `pending`, la pasa a `confirmed` y fija `confirmed_at`; si ya estaba `confirmed`, no cambia nada; si está `unsubscribed`, no la reactiva. Devuelve el `status` resultante o `not_found`.
 - `public.newsletter_unsubscribe(p_token uuid) returns text` — si la fila existe, fija `status = 'unsubscribed'` y `unsubscribed_at`; si ya estaba dada de baja, no cambia nada. Devuelve el `status` resultante o `not_found`.
 
@@ -68,8 +68,8 @@ RLS y grants:
 
 1. `src/components/newsletter-form.tsx` (cliente, `"use client"`) muestra email + campo honeypot oculto; usa `useTransition` y llama a `subscribeToNewsletter`.
 2. `subscribeToNewsletter` en `src/app/[locale]/newsletter/actions.ts` valida con zod, descarta honeypot, llama a `newsletter_subscribe` con el cliente servidor de Supabase, obtiene los tokens y envía el correo de confirmación con el adaptador. Devuelve siempre `{ ok: true }` al cliente, incluso si el email ya existía.
-3. `src/lib/newsletter-email.ts` construye `confirmUrl` y `unsubscribeUrl` a partir de `publicBaseUrl` de `src/lib/auth-urls.ts` y envía un correo HTML+texto vía `https://api.resend.com/emails` con `Authorization: Bearer <RESEND_API_KEY>`, `from: NEWSLETTER_FROM_EMAIL`. El enlace de baja se incluye también en el correo de confirmación.
-4. `GET /api/newsletter/confirm?token=<uuid>` y `GET /api/newsletter/unsubscribe?token=<uuid>` son route handlers que validan el UUID, ejecutan la función correspondiente y redirigen (307) a `/{locale}/newsletter/confirmed` o `/{locale}/newsletter/unsubscribed`, con un parámetro de estado que distingue `ok` de `invalid`.
+3. `src/lib/newsletter-email.ts` construye `confirmUrl` y `unsubscribeUrl` a partir de `publicBaseUrl` de `src/lib/auth-urls.ts` y envía un correo HTML+texto vía `https://api.resend.com/emails` con `Authorization: Bearer <RESEND_API_KEY>`, `from: NEWSLETTER_FROM_EMAIL`. Las URLs incluyen `?locale=es|en&token=<uuid>`. El enlace de baja se incluye también en el correo de confirmación. El correo solo se envía cuando `newsletter_subscribe` devuelve `send_confirmation = true`.
+4. `GET /api/newsletter/confirm?locale=<locale>&token=<uuid>` y `GET /api/newsletter/unsubscribe?locale=<locale>&token=<uuid>` son route handlers que validan el UUID y el idioma (con `es` por defecto), ejecutan la función correspondiente y redirigen (307) a `/{locale}/newsletter/confirmed` o `/{locale}/newsletter/unsubscribed`, con un parámetro de estado que distingue `ok` de `invalid`.
 5. Páginas `src/app/[locale]/newsletter/confirmed/page.tsx` y `.../unsubscribed/page.tsx` muestran el resultado con claves `newsletter.*`.
 6. La portada `src/app/[locale]/page.tsx` incluye el formulario con `source="home"`; el footer de `src/app/[locale]/layout.tsx` lo incluye con `source="footer"`.
 7. `src/app/[locale]/admin/subscribers/page.tsx` usa `requireAdminPage(locale)`, consulta la tabla ordenada por `created_at desc` con filtro opcional `?status=`, y pasa las filas a `src/components/admin/subscribers-admin.tsx` (solo lectura). Se enlaza desde `/admin`.
@@ -109,7 +109,7 @@ Cierre: `pnpm test`, `pnpm typecheck` y `pnpm build` en verde; smoke HTTP con `p
 
 ## Riesgos mitigados
 
-- **Suscripciones fantasma**: solo se envía correo en `pending`; reintentos no reenvían.
+- **Suscripciones fantasma**: solo se envía correo cuando la función de alta devuelve `send_confirmation = true`; reintentos sobre `pending` o `confirmed` no reenvían.
 - **Fuga de estado**: respuestas uniformes en el alta; las páginas de estado no muestran el email.
 - **Coste**: un correo por alta nueva; sin campañas automáticas en este corte.
 - **Pausa de Supabase**: el formulario muestra un mensaje de error genérico y no crea filas huérfanas.
