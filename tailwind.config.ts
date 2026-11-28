@@ -1,9 +1,12 @@
 import type { Config } from "tailwindcss";
 
+/**
+ * Tokens de diseño "editorial cálido".
+ * En Tailwind v4 el tema real vive en src/app/globals.css con @theme.
+ * Este archivo queda como documentación de la paleta.
+ */
 export default {
-  content: [
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
       colors: {

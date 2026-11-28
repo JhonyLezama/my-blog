@@ -1,24 +1,22 @@
-import sourceSerif from "next/font/source-serif-4";
-import inter from "next/font/google";
-import fraunces from "next/font/google";
+import { Fraunces, Source_Serif_4, Inter } from "next/font/google";
 
-// Fraunces: variable serif, subset latino, display: swap
-export const fraunces = fraunces({
+/** Titulares: serif variable cálida */
+export const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  variable: "--font-fraunces",
   display: "swap",
 });
 
-// Source Serif 4: 19-21px body text
-export const sourceSerif = sourceSerif({
+/** Cuerpo de lectura: serif cómoda ~19-21px */
+export const sourceSerif = Source_Serif_4({
   subsets: ["latin"],
-  weight: ["400", "400italic", "700", "700italic"],
+  variable: "--font-source-serif",
   display: "swap",
 });
 
-// Inter: interface font
-export const inter = inter({
+/** Interfaz: botones, navegación, metadatos */
+export const inter = Inter({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+  variable: "--font-inter",
   display: "swap",
 });

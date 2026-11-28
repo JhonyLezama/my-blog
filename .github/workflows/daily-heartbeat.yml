@@ -2,24 +2,30 @@ name: Daily Heartbeat
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    # Cada 24 h a las 03:00 UTC. Mantiene activo el proyecto Supabase Free
+    # (se pausa tras ~7 días sin actividad).
+    - cron: '0 3 * * *'
   workflow_dispatch:
 
 jobs:
   heartbeat:
     runs-on: ubuntu-latest
     steps:
-      - name: Record heartbeat
-        run: |
-          echo "Recording heartbeat at $(date)"
-          curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/ || true
-      - name: Upload heartbeat to Supabase
+      - name: Record heartbeat in Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          curl -s -X POST \
-            -H "apikey: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
-            "https://${SUPABASE_URL}/rest/ops_heartbeats" \
-            -d "{\"source\": \"cron\", \"type\": \"heartbeat\", \"message\": \"Daily heartbeat executed\"}"
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "::error::Faltan los secrets SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY"
+            exit 1
+          fi
+          curl -sS -f -X POST \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: return=minimal" \
+            "${SUPABASE_URL}/rest/v1/ops_heartbeats" \
+            -d '{"source":"cron","type":"heartbeat","message":"Daily heartbeat executed"}'
+          echo "Heartbeat registrado correctamente"

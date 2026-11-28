@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Tema "editorial cálido" — Fase 0
+   ============================================================ */
+@theme {
+  --color-cream: #faf7f2;
+  --color-surface: #ffffff;
+  --color-ink: #1e2420;
+  --color-muted: #6b6560;
+  --color-olive: #5c6b4f;
+  --color-terracotta: #c06b43;
+  --color-gold: #c9a227;
+  --color-line: #e6e0d6;
+
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-reading: var(--font-source-serif), Georgia, serif;
+  --font-ui: var(--font-inter), system-ui, sans-serif;
+}
+
+/* Modo oscuro: se activa con .dark en <html> (next-themes) */
+.dark {
+  --color-cream: #161b17;
+  --color-surface: #1e2420;
+  --color-ink: #f2ede6;
+  --color-muted: #b3aca4;
+  --color-olive: #a8bb94;
+  --color-terracotta: #e08a63;
+  --color-gold: #dfc04a;
+  --color-line: #333a34;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-reading);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Utilidades semánticas para no repetir variables en cada componente */
+.bg-paper {
+  background-color: var(--color-cream);
+}
+.text-ink {
+  color: var(--color-ink);
+}
+.text-muted {
+  color: var(--color-muted);
+}
+.font-display {
+  font-family: var(--font-serif);
+}
+.font-ui {
+  font-family: var(--font-ui);
+}
+.border-line {
+  border-color: var(--color-line);
+}
