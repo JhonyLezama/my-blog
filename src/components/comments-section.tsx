@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { CommentAvatar } from "./comment-avatar";
+import { ReactionButton } from "./reaction-button";
 import type { Locale } from "../lib/i18n";
 import {
   buildCommentTree,
@@ -26,6 +27,8 @@ interface CommentsSectionProps {
   rows: CommentRow[];
   viewer: { id: string; name: string } | null;
   locale: Locale;
+  reactionCounts?: Record<string, number>;
+  viewerReactions?: string[];
   unavailable?: boolean;
 }
 
@@ -36,6 +39,8 @@ export function CommentsSection({
   rows,
   viewer,
   locale,
+  reactionCounts = {},
+  viewerReactions = [],
   unavailable = false,
 }: CommentsSectionProps) {
   const t = useTranslations("comments");
@@ -128,6 +133,16 @@ export function CommentsSection({
               >
                 {t("report")}
               </button>
+            )}
+            {labelKey === "visible" && (
+              <ReactionButton
+                commentId={node.id}
+                count={reactionCounts[node.id] ?? 0}
+                active={viewerReactions.includes(node.id)}
+                reactLabel={t("react")}
+                failedLabel={t("reactionFailed")}
+                signInLabel={t("signInRequired")}
+              />
             )}
           </div>
 

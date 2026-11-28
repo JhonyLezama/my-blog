@@ -116,7 +116,9 @@
     "alreadyReported": "You already reported this comment.",
     "ownReport": "You cannot report your own comment.",
     "reportFailed": "The report could not be sent.",
-    "invalidId": "Invalid identifier."
+    "invalidId": "Invalid identifier.",
+    "react": "Like",
+    "reactionFailed": "Your reaction could not be recorded."
   },
   "adminComments": {
     "title": "Comments",

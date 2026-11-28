@@ -116,7 +116,9 @@
     "alreadyReported": "Ya reportaste este comentario.",
     "ownReport": "No puedes reportar tu propio comentario.",
     "reportFailed": "No se pudo enviar el reporte.",
-    "invalidId": "Identificador no válido."
+    "invalidId": "Identificador no válido.",
+    "react": "Me gusta",
+    "reactionFailed": "No se pudo registrar tu reacción."
   },
   "adminComments": {
     "title": "Comentarios",

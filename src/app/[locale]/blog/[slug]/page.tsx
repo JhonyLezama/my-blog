@@ -8,6 +8,7 @@ import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
 import { ArticleView } from "@/components/ArticleView";
 import { CommentsSection } from "@/components/comments-section";
 import { fetchComments, getCommentViewer } from "@/lib/comments";
+import { fetchReactionCounts, fetchViewerReactions } from "@/lib/reactions";
 
 export const revalidate = 60;
 
@@ -112,6 +113,17 @@ export default async function PostPage({
     commentsUnavailable = true;
   }
 
+  // Las reacciones son opcionales: si la migración 06 aún no está aplicada,
+  // el artículo y el hilo siguen funcionando sin ellas.
+  let reactionCounts: Record<string, number> = {};
+  let viewerReactions: string[] = [];
+  try {
+    reactionCounts = await fetchReactionCounts(supabase, post.posts.id);
+    viewerReactions = await fetchViewerReactions(supabase);
+  } catch {
+    // Sin reacciones no hay degradación visible del hilo.
+  }
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -142,6 +154,8 @@ export default async function PostPage({
         rows={comments}
         viewer={viewer}
         locale={locale}
+        reactionCounts={reactionCounts}
+        viewerReactions={viewerReactions}
         unavailable={commentsUnavailable}
       />
     </>

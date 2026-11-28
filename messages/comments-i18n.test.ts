@@ -13,7 +13,8 @@ describe("mensajes de comentarios", () => {
       "timeLeft", "reportTitle", "reason_spam", "reason_abuse", "reason_offtopic",
       "reason_other", "details", "unavailable", "error",
       "signInRequired", "parentNotFound", "publishFailed", "editExpired",
-      "editFailed", "alreadyReported", "ownReport", "reportFailed", "invalidId"
+      "editFailed", "alreadyReported", "ownReport", "reportFailed", "invalidId",
+      "react", "reactionFailed"
     ];
     for (const key of expected) {
       expect(es.comments[key], `es.comments.${key}`).toBeTruthy();

@@ -18,7 +18,7 @@ interface ParentRow {
   depth: number;
 }
 
-type DbContext = "add" | "edit" | "report";
+type DbContext = "add" | "edit" | "report" | "reaction";
 
 function dbError(error: unknown, fallback: string, context: DbContext): ActionResult {
   const code = (error as { code?: string } | null)?.code;
@@ -160,5 +160,51 @@ export async function reportComment(input: {
     return { ok: true, id: data?.id };
   } catch (error) {
     return dbError(error, "reportFailed", "report");
+  }
+}
+
+export async function toggleReaction(input: {
+  commentId: string;
+}): Promise<ActionResult> {
+  try {
+    const parsed = commentIdSchema.safeParse(input.commentId);
+    if (!parsed.success) return { ok: false, error: "invalidId" };
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { ok: false, error: "signInRequired" };
+
+    const { data: existing, error: lookupError } = await supabase
+      .from("comment_reactions")
+      .select("comment_id")
+      .eq("comment_id", parsed.data)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (lookupError) return dbError(lookupError, "reactionFailed", "reaction");
+
+    if (existing) {
+      const { error } = await supabase
+        .from("comment_reactions")
+        .delete()
+        .eq("comment_id", parsed.data)
+        .eq("user_id", user.id);
+      if (error) return dbError(error, "reactionFailed", "reaction");
+    } else {
+      const { error } = await supabase
+        .from("comment_reactions")
+        .insert({ comment_id: parsed.data, user_id: user.id });
+      if (error) {
+        // Doble clic o carrera: ya existe la reacción, el estado final es el mismo.
+        if ((error as { code?: string } | null)?.code === "23505") return { ok: true };
+        return dbError(error, "reactionFailed", "reaction");
+      }
+    }
+
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (error) {
+    return dbError(error, "reactionFailed", "reaction");
   }
 }
