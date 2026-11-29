@@ -11,6 +11,10 @@ export function newsletterPath(
   return `/api/newsletter/${action}?locale=${locale}&token=${encodeURIComponent(token)}`;
 }
 
+export function isNewsletterStatusOk(status: string | undefined): boolean {
+  return status === "ok";
+}
+
 export function newsletterStatusPath(
   locale: Locale,
   action: NewsletterAction,

@@ -8,8 +8,10 @@ Copia `.env.local.example` a `.env.local` y rellena:
 
 - `RESEND_API_KEY`: clave de API de Resend (Dashboard → API Keys). En producción, añádela también en la plataforma de despliegue.
 - `NEWSLETTER_FROM_EMAIL`: remitente verificado, por ejemplo `Aliento <newsletter@tu-dominio.com>`.
+- `NEWSLETTER_SITE_URL`: origen canónico (`https://tu-dominio.com`) usado para construir los enlaces del correo. No se deriva de `Host`/`X-Forwarded-*`: esos headers los controla quien visita y los enlaces llevan tokens.
+- `SUPABASE_SERVICE_ROLE_KEY`: clave `service_role` de Supabase, **solo servidor**. El RPC `newsletter_subscribe` devuelve tokens de confirmación y baja, así que no está granteado a `anon`; la acción lo invoca con esta clave. Nunca la expongas al cliente ni la incluyas en `NEXT_PUBLIC_*`.
 
-Sin `RESEND_API_KEY` el alta se registra en la base de datos pero no se envía el correo de confirmación (el adaptador devuelve `false` y la acción sigue respondiendo éxito).
+Sin `RESEND_API_KEY` o sin `NEWSLETTER_SITE_URL` el alta se registra en la base de datos pero no se envía el correo de confirmación; se escribe un error en el log del servidor y la acción sigue respondiendo éxito al visitante.
 
 ## 2. Verificar el dominio en Resend
 
@@ -38,8 +40,8 @@ En Windows puedes usar `nslookup -type=TXT tu-dominio.com`. Después de la verif
 
 ## 4. Aplicación y prueba real
 
-1. Aplica la migración `supabase/migrations/20261128000007_fase4_newsletter.sql` en el proyecto de Supabase (SQL Editor o CLI).
-2. Configura las dos variables de entorno en local y en producción.
+1. Aplica la migración `supabase/migrations/20261128000007_fase4_newsletter.sql` en el proyecto de Supabase (SQL Editor o CLI). La migración revoca el execute de `newsletter_subscribe` a `anon`/`authenticated` y lo concede a `service_role`; los RPC de confirmación y baja siguen públicos.
+2. Configura las variables de entorno en local y en producción (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEWSLETTER_SITE_URL` y las dos de Resend).
 3. Alta desde la portada o el footer → revisa el correo → abre **Confirmar suscripción** → debe aparecer `/es/newsletter/confirmed?status=ok`.
 4. Desde el correo de confirmación, abre **Darse de baja** → debe aparecer `/es/newsletter/unsubscribed?status=ok`.
 5. Comprueba `/es/admin/subscribers` con una sesión de administrador: los estados `pending`, `confirmed` y `unsubscribed` deben reflejarse correctamente.

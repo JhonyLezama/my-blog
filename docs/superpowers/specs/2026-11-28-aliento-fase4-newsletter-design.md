@@ -61,13 +61,13 @@ RLS y grants:
 
 - `alter table public.newsletter_subscribers enable row level security`.
 - Política de lectura `for select to authenticated using (public.is_admin())`; sin políticas de insert/update/delete público.
-- `grant execute` de las tres funciones a `anon, authenticated`; `grant select` de la tabla a `authenticated` (protegida por la política).
+- `grant execute` de `newsletter_subscribe` solo a `service_role` (devuelve tokens: exponerlo a `anon` permitiría confirmar o bajar suscripciones ajenas); `grant execute` de `newsletter_confirm` y `newsletter_unsubscribe` a `anon, authenticated`; `grant select` de la tabla a `authenticated` (protegida por la política). La migración revoca el grant público previo para poder reaplicarse.
 - `grant usage on schema public` ya existe en el proyecto.
 
 ## Flujo y componentes
 
 1. `src/components/newsletter-form.tsx` (cliente, `"use client"`) muestra email + campo honeypot oculto; usa `useTransition` y llama a `subscribeToNewsletter`.
-2. `subscribeToNewsletter` en `src/app/[locale]/newsletter/actions.ts` valida con zod, descarta honeypot, llama a `newsletter_subscribe` con el cliente servidor de Supabase, obtiene los tokens y envía el correo de confirmación con el adaptador. Devuelve siempre `{ ok: true }` al cliente, incluso si el email ya existía.
+2. `subscribeToNewsletter` en `src/app/[locale]/newsletter/actions.ts` valida con zod, descarta honeypot, llama a `newsletter_subscribe` con el cliente `service_role` (`SUPABASE_SERVICE_ROLE_KEY`, nunca `anon`), obtiene los tokens y envía el correo de confirmación con el adaptador. Las URLs se construyen con `NEWSLETTER_SITE_URL`, nunca con headers de la petición. Devuelve siempre `{ ok: true }` al cliente, incluso si el email ya existía.
 3. `src/lib/newsletter-email.ts` construye `confirmUrl` y `unsubscribeUrl` a partir de `publicBaseUrl` de `src/lib/auth-urls.ts` y envía un correo HTML+texto vía `https://api.resend.com/emails` con `Authorization: Bearer <RESEND_API_KEY>`, `from: NEWSLETTER_FROM_EMAIL`. Las URLs incluyen `?locale=es|en&token=<uuid>`. El enlace de baja se incluye también en el correo de confirmación. El correo solo se envía cuando `newsletter_subscribe` devuelve `send_confirmation = true`.
 4. `GET /api/newsletter/confirm?locale=<locale>&token=<uuid>` y `GET /api/newsletter/unsubscribe?locale=<locale>&token=<uuid>` son route handlers que validan el UUID y el idioma (con `es` por defecto), ejecutan la función correspondiente y redirigen (307) a `/{locale}/newsletter/confirmed` o `/{locale}/newsletter/unsubscribed`, con un parámetro de estado que distingue `ok` de `invalid`.
 5. Páginas `src/app/[locale]/newsletter/confirmed/page.tsx` y `.../unsubscribed/page.tsx` muestran el resultado con claves `newsletter.*`.
@@ -78,13 +78,13 @@ RLS y grants:
 
 - Email: `z.string().trim().toLowerCase().email()`, máximo 254 caracteres; honeypot relleno se ignora silenciosamente.
 - Token ausente o con formato inválido: la ruta redirige al estado `invalid` sin ejecutar la función.
-- Si Resend falla, la fila permanece `pending`; el error se registra con el logger existente y la action sigue devolviendo éxito al usuario para no revelar el estado de la suscripción.
+- Si Resend falla o falta configuración, la fila permanece `pending`; se escribe `console.error` en el servidor (sin email ni tokens) y la action sigue devolviendo éxito al usuario para no revelar el estado de la suscripción.
 - Ninguna clave de API, token ni email de terceros se serializa al cliente.
 - No se implementa limitación por IP en este corte; el honeypot y el no reenvío de correos en `pending` mitigan el abuso básico. Queda como mejora futura.
 
 ## i18n
 
-Objetos `newsletter` y `adminSubscribers` en `messages/es.json` y `messages/en.json` con exactamente el mismo conjunto de claves. Los textos de correo se derivan de las mismas claves cuando sea posible; si el formato HTML del correo requiere claves propias, se agrupan bajo `newsletter.email.*` y también se replican en ambos idiomas.
+Objetos `newsletter` y `adminSubscribers` en `messages/es.json` y `messages/en.json` con exactamente el mismo conjunto de claves. Los textos de correo se derivan directamente de `newsletter.email.*` en el adaptador; las claves son la única fuente de redacción.
 
 ## Pruebas
 

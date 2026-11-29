@@ -175,6 +175,7 @@
     "subscribed": "Alta",
     "confirmedAt": "Confirmado",
     "unsubscribedAt": "Baja",
-    "invalidStatus": "Estado no válido."
+    "invalidStatus": "Estado no válido.",
+    "error": "No se pudo cargar la lista de suscriptores."
   }
 }

@@ -42,6 +42,22 @@ describe("rutas de newsletter", () => {
     expect(location(response)).toBe("/es/newsletter/confirmed?status=ok");
   });
 
+  it("token inexistente redirige a invalid", async () => {
+    rpc.mockResolvedValueOnce({ data: "not_found", error: null });
+    const response = await confirmGET(
+      new Request(`http://localhost/api/newsletter/confirm?locale=es&token=${TOKEN}`)
+    );
+    expect(location(response)).toBe("/es/newsletter/confirmed?status=invalid");
+  });
+
+  it("confirmar una baja no reactiva", async () => {
+    rpc.mockResolvedValueOnce({ data: "unsubscribed", error: null });
+    const response = await confirmGET(
+      new Request(`http://localhost/api/newsletter/confirm?locale=es&token=${TOKEN}`)
+    );
+    expect(location(response)).toBe("/es/newsletter/confirmed?status=invalid");
+  });
+
   it("baja repetida es idempotente", async () => {
     rpc.mockResolvedValueOnce({ data: "unsubscribed", error: null });
     const response = await unsubscribeGET(

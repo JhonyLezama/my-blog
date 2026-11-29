@@ -15,7 +15,7 @@ const newsletterKeys = [
 
 const adminKeys = [
   "title", "empty", "all", "pending", "confirmed", "unsubscribed",
-  "email", "status", "subscribed", "confirmedAt", "unsubscribedAt", "invalidStatus",
+  "email", "status", "subscribed", "confirmedAt", "unsubscribedAt", "invalidStatus", "error",
 ];
 
 describe("mensajes de newsletter", () => {

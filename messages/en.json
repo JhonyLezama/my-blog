@@ -175,6 +175,7 @@
     "subscribed": "Subscribed",
     "confirmedAt": "Confirmed",
     "unsubscribedAt": "Unsubscribed",
-    "invalidStatus": "Invalid status."
+    "invalidStatus": "Invalid status.",
+    "error": "The subscriber list could not be loaded."
   }
 }

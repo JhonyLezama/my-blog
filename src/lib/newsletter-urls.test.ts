@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { newsletterPath, newsletterStatusPath } from "./newsletter-urls";
+import {
+  isNewsletterStatusOk,
+  newsletterPath,
+  newsletterStatusPath,
+} from "./newsletter-urls";
 
 const TOKEN = "11111111-1111-4111-8111-111111111111";
 
@@ -11,6 +15,15 @@ describe("newsletterPath", () => {
     expect(newsletterPath("unsubscribe", "en", TOKEN)).toBe(
       `/api/newsletter/unsubscribe?locale=en&token=${TOKEN}`
     );
+  });
+});
+
+describe("isNewsletterStatusOk", () => {
+  it("solo acepta ok", () => {
+    expect(isNewsletterStatusOk("ok")).toBe(true);
+    expect(isNewsletterStatusOk("invalid")).toBe(false);
+    expect(isNewsletterStatusOk("bogus")).toBe(false);
+    expect(isNewsletterStatusOk(undefined)).toBe(false);
   });
 });
 

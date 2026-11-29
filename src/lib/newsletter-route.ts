@@ -29,10 +29,11 @@ export async function handleNewsletterAction(
   if (!token.success) return redirect(locale, action, "invalid");
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc(
+  const { data, error } = await supabase.rpc(
     action === "confirm" ? "newsletter_confirm" : "newsletter_unsubscribe",
     { p_token: token.data }
   );
 
-  return redirect(locale, action, error ? "invalid" : "ok");
+  const expected = action === "confirm" ? "confirmed" : "unsubscribed";
+  return redirect(locale, action, !error && data === expected ? "ok" : "invalid");
 }

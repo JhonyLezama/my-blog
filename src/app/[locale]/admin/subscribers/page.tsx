@@ -26,12 +26,14 @@ export default async function AdminSubscribersPage({
     .order("created_at", { ascending: false });
   if (filter !== "all") query = query.eq("status", filter);
 
-  const { data } = await query;
+  const { data, error } = await query;
 
   return (
     <SubscribersAdmin
+      locale={locale}
       filter={filter}
       rows={((data ?? []) as unknown as SubscriberRow[])}
+      failed={Boolean(error)}
     />
   );
 }

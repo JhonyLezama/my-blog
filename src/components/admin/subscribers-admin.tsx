@@ -4,23 +4,26 @@ import {
   type SubscriberFilter,
   type SubscriberRow,
 } from "../../lib/newsletter-admin";
+import type { Locale } from "../../lib/i18n";
 
 interface SubscribersAdminProps {
+  locale: Locale;
   filter: SubscriberFilter;
   rows: SubscriberRow[];
+  failed: boolean;
 }
 
 const FILTERS: SubscriberFilter[] = ["all", "pending", "confirmed", "unsubscribed"];
 
-function formatDate(value: string | null): string {
+function formatDate(value: string | null, locale: Locale): string {
   if (!value) return "—";
-  return new Intl.DateTimeFormat("es-ES", {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "short",
     timeStyle: "short",
   }).format(new Date(value));
 }
 
-export function SubscribersAdmin({ filter, rows }: SubscribersAdminProps) {
+export function SubscribersAdmin({ locale, filter, rows, failed }: SubscribersAdminProps) {
   const t = useTranslations("adminSubscribers");
 
   return (
@@ -46,7 +49,9 @@ export function SubscribersAdmin({ filter, rows }: SubscribersAdminProps) {
         ))}
       </nav>
 
-      {rows.length === 0 ? (
+      {failed ? (
+        <p role="alert" className="font-ui text-sm text-terracotta">{t("error")}</p>
+      ) : rows.length === 0 ? (
         <p className="font-ui text-sm text-muted">{t("empty")}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line bg-surface">
@@ -65,9 +70,9 @@ export function SubscribersAdmin({ filter, rows }: SubscribersAdminProps) {
                 <tr key={row.id} className="border-b border-line last:border-0">
                   <td className="p-3">{row.email}</td>
                   <td className="p-3">{t(row.status)}</td>
-                  <td className="p-3 text-muted">{formatDate(row.created_at)}</td>
-                  <td className="p-3 text-muted">{formatDate(row.confirmed_at)}</td>
-                  <td className="p-3 text-muted">{formatDate(row.unsubscribed_at)}</td>
+                  <td className="p-3 text-muted">{formatDate(row.created_at, locale)}</td>
+                  <td className="p-3 text-muted">{formatDate(row.confirmed_at, locale)}</td>
+                  <td className="p-3 text-muted">{formatDate(row.unsubscribed_at, locale)}</td>
                 </tr>
               ))}
             </tbody>

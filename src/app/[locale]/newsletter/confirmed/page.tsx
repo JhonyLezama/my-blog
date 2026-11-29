@@ -2,6 +2,7 @@ import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
+import { isNewsletterStatusOk } from "@/lib/newsletter-urls";
 
 export default async function NewsletterConfirmedPage({
   params,
@@ -14,7 +15,7 @@ export default async function NewsletterConfirmedPage({
   if (!isLocale(locale)) notFound();
 
   const { status } = await searchParams;
-  const invalid = status === "invalid";
+  const invalid = !isNewsletterStatusOk(status);
   const t = await getTranslations({ locale, namespace: "newsletter" });
 
   return (

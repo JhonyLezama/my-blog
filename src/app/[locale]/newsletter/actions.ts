@@ -1,8 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
-import { createClient } from "../../../lib/supabase/server";
-import { publicBaseUrl } from "../../../lib/auth-urls";
+import { createAdminClient } from "../../../lib/supabase/admin";
 import { newsletterPath } from "../../../lib/newsletter-urls";
 import { sendNewsletterConfirmation } from "../../../lib/newsletter-email";
 import {
@@ -25,19 +23,27 @@ interface SubscribeRow {
   send_confirmation: boolean;
 }
 
+/**
+ * Origen canónico del servidor. Nunca se deriva de Host/X-Forwarded-*: esos
+ * headers viajan en el correo con tokens de confirmación y baja en la URL.
+ */
+function newsletterBaseUrl(): string | null {
+  const raw = process.env.NEWSLETTER_SITE_URL;
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
+
 export async function subscribeToNewsletter(input: SubscribeInput): Promise<SubscribeResult> {
   if (isHoneypotFilled(input.website)) return { ok: true };
 
   const parsed = newsletterSubscribeSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalidEmail" };
 
-  const requestHeaders = await headers();
-  const base = publicBaseUrl(
-    `http://${requestHeaders.get("host") ?? "localhost:3000"}`,
-    requestHeaders
-  );
-
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { data, error } = await supabase.rpc("newsletter_subscribe", {
     p_email: parsed.data.email,
     p_locale: parsed.data.locale,
@@ -50,12 +56,21 @@ export async function subscribeToNewsletter(input: SubscribeInput): Promise<Subs
   if (!row) return { ok: false, error: "subscribeFailed" };
 
   if (row.send_confirmation) {
-    await sendNewsletterConfirmation({
+    const base = newsletterBaseUrl();
+    if (!base) {
+      console.error("[newsletter] NEWSLETTER_SITE_URL no configurada");
+      return { ok: true };
+    }
+
+    const sent = await sendNewsletterConfirmation({
       to: parsed.data.email,
       locale: parsed.data.locale,
       confirmUrl: `${base}${newsletterPath("confirm", parsed.data.locale, row.confirm_token)}`,
       unsubscribeUrl: `${base}${newsletterPath("unsubscribe", parsed.data.locale, row.unsubscribe_token)}`,
     });
+    if (!sent) {
+      console.error("[newsletter] confirmation email failed", { locale: parsed.data.locale });
+    }
   }
 
   return { ok: true };

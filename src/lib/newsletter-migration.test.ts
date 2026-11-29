@@ -33,8 +33,15 @@ describe("migracion de newsletter", () => {
     expect(sql).toContain("create or replace function public.newsletter_unsubscribe");
     expect(sql).toContain("security definer");
     expect(sql).toContain("set search_path = public");
-    expect(sql).toContain("grant execute on function public.newsletter_subscribe");
+    expect(sql).toContain(
+      "grant execute on function public.newsletter_subscribe(text, text, text) to service_role"
+    );
+    expect(sql).not.toMatch(/grant execute on function public\.newsletter_subscribe[^\n]*anon/i);
+    expect(sql).toContain(
+      "revoke execute on function public.newsletter_subscribe(text, text, text) from anon, authenticated"
+    );
     expect(sql).toContain("status = 'unsubscribed'");
     expect(sql).toContain("send_confirmation = true");
+    expect(sql).toContain("if v_status <> 'unsubscribed' then");
   });
 });

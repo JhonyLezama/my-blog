@@ -118,17 +118,22 @@ begin
     return 'not_found';
   end if;
 
-  update public.newsletter_subscribers
-     set status = 'unsubscribed',
-         unsubscribed_at = now()
-   where unsubscribe_token = p_token;
-
   -- Idempotente: repetir la baja mantiene el mismo estado y la misma fecha.
+  if v_status <> 'unsubscribed' then
+    update public.newsletter_subscribers
+       set status = 'unsubscribed',
+           unsubscribed_at = now()
+     where unsubscribe_token = p_token;
+  end if;
+
   return 'unsubscribed';
 end;
 $$;
 
-grant execute on function public.newsletter_subscribe(text, text, text) to anon, authenticated;
+-- El alta devuelve tokens al servidor: solo service_role puede invocarla.
+-- Los RPC de confirmación/baja siguen siendo públicos porque solo consumen tokens.
+revoke execute on function public.newsletter_subscribe(text, text, text) from anon, authenticated;
+grant execute on function public.newsletter_subscribe(text, text, text) to service_role;
 grant execute on function public.newsletter_confirm(uuid) to anon, authenticated;
 grant execute on function public.newsletter_unsubscribe(uuid) to anon, authenticated;
 grant select on public.newsletter_subscribers to authenticated;

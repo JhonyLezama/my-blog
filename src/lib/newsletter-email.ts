@@ -1,3 +1,5 @@
+import esMessages from "../../messages/es.json";
+import enMessages from "../../messages/en.json";
 import type { Locale } from "./i18n";
 
 interface ConfirmationEmailInput {
@@ -7,24 +9,19 @@ interface ConfirmationEmailInput {
   unsubscribeUrl: string;
 }
 
-const COPY = {
-  es: {
-    subject: "Confirma tu suscripción a Aliento",
-    heading: "Confirma tu suscripción",
-    intro: "Gracias por suscribirte a la newsletter de Aliento. Confirma tu correo para recibirla.",
-    confirm: "Confirmar suscripción",
-    unsubscribe: "Darse de baja",
-    footer: "Recibiste este correo porque pediste suscribirte a Aliento.",
-  },
-  en: {
-    subject: "Confirm your Aliento subscription",
-    heading: "Confirm your subscription",
-    intro: "Thanks for subscribing to Aliento. Confirm your address to receive the newsletter.",
-    confirm: "Confirm subscription",
-    unsubscribe: "Unsubscribe",
-    footer: "You received this email because you asked to subscribe to Aliento.",
-  },
-} as const;
+const MESSAGES = { es: esMessages.newsletter, en: enMessages.newsletter };
+
+function copyFor(locale: Locale) {
+  const m = MESSAGES[locale];
+  return {
+    subject: m.emailSubject,
+    heading: m.emailHeading,
+    intro: m.emailIntro,
+    confirm: m.emailConfirm,
+    unsubscribe: m.emailUnsubscribe,
+    footer: m.emailFooter,
+  };
+}
 
 export async function sendNewsletterConfirmation({
   to,
@@ -36,7 +33,7 @@ export async function sendNewsletterConfirmation({
   const from = process.env.NEWSLETTER_FROM_EMAIL;
   if (!apiKey || !from) return false;
 
-  const copy = COPY[locale];
+  const copy = copyFor(locale);
   const text = [
     copy.heading,
     copy.intro,

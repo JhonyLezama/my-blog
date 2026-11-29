@@ -12,6 +12,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
+import esMessages from "../../messages/es.json";
 import { sendNewsletterConfirmation } from "./newsletter-email";
 
 const URLS = {
@@ -42,6 +43,13 @@ describe("sendNewsletterConfirmation", () => {
     expect(JSON.parse(fetchMock.mock.calls[1][1].body as string).subject).toBe(
       "Confirm your Aliento subscription"
     );
+  });
+
+  it("usa el copy de las claves i18n", async () => {
+    await sendNewsletterConfirmation({ to: "lector@example.com", locale: "es", ...URLS });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.subject).toBe(esMessages.newsletter.emailSubject);
+    expect(body.html).toContain(esMessages.newsletter.emailUnsubscribe);
   });
 
   it("sin clave no llama a fetch", async () => {
