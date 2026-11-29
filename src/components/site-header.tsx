@@ -42,7 +42,7 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
             <img
               src={logoUrl}
               alt="Logo"
-              className="h-9 w-auto max-w-[160px] object-contain transition-opacity group-hover:opacity-90"
+              className="h-11 sm:h-12 w-auto max-w-[200px] sm:max-w-[220px] object-contain transition-opacity group-hover:opacity-90"
             />
           ) : (
             <span className="font-display text-2xl font-semibold tracking-tight text-ink transition-colors group-hover:text-olive">
