@@ -1,10 +1,11 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isLocale } from "@/lib/i18n";
+import { isLocale, type Locale } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 import { buildPostQuery } from "@/lib/posts";
 import { publicVisibilityQuery } from "@/lib/posts-visibility";
+import { NewsletterFormSection } from "@/components/newsletter-form-section";
 
 export const revalidate = 60;
 
@@ -86,7 +87,7 @@ function HomeContent({
   email,
   posts,
 }: {
-  locale: string;
+  locale: Locale;
   isAuthenticated: boolean;
   email?: string;
   posts: PostRow[];
@@ -131,6 +132,8 @@ function HomeContent({
           )}
         </div>
       </div>
+
+      <NewsletterFormSection locale={locale} source="home" />
 
       <div>
         <h2 className="font-display text-3xl">{t("latest")}</h2>
