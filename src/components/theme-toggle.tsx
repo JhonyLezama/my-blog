@@ -10,7 +10,7 @@ export function ThemeToggle() {
   useEffect(() => setMounted(true), []);
 
   if (!mounted) {
-    return <span className="font-ui text-sm text-muted w-9" aria-hidden />;
+    return <span className="h-8 w-8 sm:h-9 sm:w-9" aria-hidden />;
   }
 
   const isDark = resolvedTheme === "dark";
@@ -19,7 +19,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="font-ui rounded-full border border-line px-3 py-1.5 text-sm hover:bg-olive/10 transition-colors"
+      className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center font-ui rounded-full border border-line text-sm hover:bg-olive/10 hover:border-olive transition-colors"
       aria-label={isDark ? "Activar modo claro" : "Activar modo oscuro"}
       title={isDark ? "Modo claro" : "Modo oscuro"}
     >

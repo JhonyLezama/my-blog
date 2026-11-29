@@ -14,7 +14,7 @@ export function LanguageSwitch() {
     <button
       type="button"
       onClick={() => router.push(pathname, { locale: next })}
-      className="font-ui rounded-full border border-line px-3 py-1.5 text-xs uppercase hover:bg-olive/10"
+      className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center font-ui rounded-full border border-line text-[11px] sm:text-xs font-medium uppercase hover:bg-olive/10 hover:border-olive transition-colors"
       aria-label={`Cambiar a ${next === "es" ? "español" : "inglés"}`}
       title={next.toUpperCase()}
     >

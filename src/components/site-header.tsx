@@ -51,10 +51,10 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
           )}
         </Link>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/"
-            className={`font-ui text-sm transition-colors ${
+            className={`font-ui text-xs sm:text-sm transition-colors ${
               isHome
                 ? "font-medium text-ink"
                 : "text-muted hover:text-ink"
@@ -62,24 +62,37 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
           >
             {tNav("home")}
           </Link>
+
           <Link
-            href="/admin"
-            className={`font-ui text-sm transition-colors ${
-              isAdmin
-                ? "font-medium text-ink"
-                : "text-muted hover:text-ink"
+            href={isAuthenticated || isAdmin ? "/admin" : "/auth/signin"}
+            className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-olive hover:text-olive ${
+              isAdmin ? "border-olive text-olive font-medium bg-olive/10" : ""
             }`}
+            title={isAuthenticated || isAdmin ? tNav("admin") : tNav("signIn")}
+            aria-label={isAuthenticated || isAdmin ? tNav("admin") : tNav("signIn")}
           >
-            {tNav("admin")}
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              className="h-4 w-4"
+              aria-hidden="true"
+            >
+              <path
+                fillRule="evenodd"
+                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-5.5-2.5a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0zM10 12a5.99 5.99 0 00-4.793 2.39A6.483 6.483 0 0010 16.5a6.483 6.483 0 004.793-2.11A5.99 5.99 0 0010 12z"
+                clipRule="evenodd"
+              />
+            </svg>
           </Link>
+
           <div className="h-4 w-px bg-line" aria-hidden="true" />
+
           <LanguageSwitch />
           <ThemeToggle />
+
           {(isAuthenticated || isAdmin) && (
-            <>
-              <div className="h-4 w-px bg-line" aria-hidden="true" />
-              <SignOutButton variant="ghost" />
-            </>
+            <SignOutButton variant="icon" />
           )}
         </div>
       </nav>
