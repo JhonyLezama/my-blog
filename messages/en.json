@@ -139,5 +139,42 @@
     "updateFailed": "The comment could not be updated.",
     "resolveFailed": "The reports could not be resolved.",
     "invalidId": "Invalid identifier."
+  },
+  "newsletter": {
+    "title": "Aliento newsletter",
+    "description": "Get a note of encouragement by email. No spam and one-click unsubscribe.",
+    "emailLabel": "Email address",
+    "placeholder": "you@example.com",
+    "submit": "Subscribe",
+    "submitting": "Sending…",
+    "success": "Check your inbox: we sent you a link to confirm your subscription.",
+    "error": "The subscription could not be completed. Please try again.",
+    "honeypot": "Leave this field empty",
+    "confirmedTitle": "Subscription confirmed",
+    "confirmedBody": "Thank you. You will now receive the Aliento newsletter.",
+    "unsubscribedTitle": "You have unsubscribed",
+    "unsubscribedBody": "You will no longer receive the Aliento newsletter.",
+    "invalidTitle": "Invalid link",
+    "invalidBody": "This link is incorrect or no longer available.",
+    "emailSubject": "Confirm your Aliento subscription",
+    "emailHeading": "Confirm your subscription",
+    "emailIntro": "Thanks for subscribing to Aliento. Confirm your address to receive the newsletter.",
+    "emailConfirm": "Confirm subscription",
+    "emailUnsubscribe": "Unsubscribe",
+    "emailFooter": "You received this email because you asked to subscribe to Aliento."
+  },
+  "adminSubscribers": {
+    "title": "Subscribers",
+    "empty": "No subscribers with this status.",
+    "all": "All",
+    "pending": "Pending",
+    "confirmed": "Confirmed",
+    "unsubscribed": "Unsubscribed",
+    "email": "Email",
+    "status": "Status",
+    "subscribed": "Subscribed",
+    "confirmedAt": "Confirmed",
+    "unsubscribedAt": "Unsubscribed",
+    "invalidStatus": "Invalid status."
   }
 }
