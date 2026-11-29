@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { fraunces, inter, sourceSerif } from "@/fonts";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteHeader } from "@/components/site-header";
-import { NewsletterFormSection } from "@/components/newsletter-form-section";
+import { NewsletterFooter } from "@/components/newsletter-footer";
 import { isLocale, locales } from "@/lib/i18n";
 import "../globals.css";
 
@@ -45,7 +45,7 @@ export default async function LocaleLayout({
             <SiteHeader />
             <main className="mx-auto max-w-5xl px-5 py-10">{children}</main>
             <div className="mx-auto max-w-5xl px-5 pb-8">
-              <NewsletterFormSection locale={locale} source="footer" />
+              <NewsletterFooter locale={locale} />
             </div>
             <footer className="border-t border-line py-8 text-center font-ui text-sm text-muted">
               © {new Date().getFullYear()} Aliento —{" "}
