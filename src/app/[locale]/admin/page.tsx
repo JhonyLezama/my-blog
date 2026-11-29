@@ -38,6 +38,7 @@ function AdminContent({
 }) {
   const t = useTranslations("nav");
   const tc = useTranslations("adminComments");
+  const ts = useTranslations("adminSubscribers");
 
   return (
     <section className="space-y-6">
@@ -60,6 +61,10 @@ function AdminContent({
         <Link href={`/${locale}/admin/comments`} className="rounded-xl border border-line p-5 transition-colors hover:border-olive">
           <h2 className="font-display text-lg">{tc("title")}</h2>
           <p className="font-ui text-sm text-muted">{tc("reports")} →</p>
+        </Link>
+        <Link href={`/${locale}/admin/subscribers`} className="rounded-xl border border-line p-5 transition-colors hover:border-olive">
+          <h2 className="font-display text-lg">{ts("title")}</h2>
+          <p className="font-ui text-sm text-muted">{ts("all")} →</p>
         </Link>
       </div>
 

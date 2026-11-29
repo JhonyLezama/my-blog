@@ -1,0 +1,79 @@
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import {
+  type SubscriberFilter,
+  type SubscriberRow,
+} from "../../lib/newsletter-admin";
+
+interface SubscribersAdminProps {
+  filter: SubscriberFilter;
+  rows: SubscriberRow[];
+}
+
+const FILTERS: SubscriberFilter[] = ["all", "pending", "confirmed", "unsubscribed"];
+
+function formatDate(value: string | null): string {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("es-ES", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+export function SubscribersAdmin({ filter, rows }: SubscribersAdminProps) {
+  const t = useTranslations("adminSubscribers");
+
+  return (
+    <section className="space-y-6">
+      <div>
+        <p className="font-ui text-sm uppercase tracking-widest text-terracotta">Panel</p>
+        <h1 className="font-display text-4xl">{t("title")}</h1>
+      </div>
+
+      <nav className="flex flex-wrap gap-2 font-ui text-sm">
+        {FILTERS.map((item) => (
+          <Link
+            key={item}
+            href={item === "all" ? "?status=all" : `?status=${item}`}
+            className={`rounded-full border px-4 py-1.5 transition-colors ${
+              filter === item
+                ? "border-olive bg-olive text-white"
+                : "border-line text-muted hover:border-olive hover:text-olive"
+            }`}
+          >
+            {t(item)}
+          </Link>
+        ))}
+      </nav>
+
+      {rows.length === 0 ? (
+        <p className="font-ui text-sm text-muted">{t("empty")}</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+          <table className="w-full text-left font-ui text-sm">
+            <thead className="border-b border-line text-xs uppercase tracking-wider text-muted">
+              <tr>
+                <th className="p-3">{t("email")}</th>
+                <th className="p-3">{t("status")}</th>
+                <th className="p-3">{t("subscribed")}</th>
+                <th className="p-3">{t("confirmedAt")}</th>
+                <th className="p-3">{t("unsubscribedAt")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id} className="border-b border-line last:border-0">
+                  <td className="p-3">{row.email}</td>
+                  <td className="p-3">{t(row.status)}</td>
+                  <td className="p-3 text-muted">{formatDate(row.created_at)}</td>
+                  <td className="p-3 text-muted">{formatDate(row.confirmed_at)}</td>
+                  <td className="p-3 text-muted">{formatDate(row.unsubscribed_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
