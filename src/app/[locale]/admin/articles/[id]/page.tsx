@@ -52,7 +52,7 @@ export default async function EditArticlePage({
     await Promise.all([
       supabase
         .from("posts")
-        .select("id, category_id, status, scheduled_for")
+        .select("id, category_id, featured, status, scheduled_for")
         .eq("id", id)
         .maybeSingle(),
       supabase
@@ -71,6 +71,7 @@ export default async function EditArticlePage({
     id: post.id,
     status: post.status,
     categoryId: post.category_id ?? null,
+    featured: Boolean(post.featured),
     scheduledFor: post.scheduled_for ?? null,
     categories: (categories ?? []) as EditorInitialData["categories"],
     translations: {

@@ -17,6 +17,7 @@ export const articleInputSchema = z
   .object({
     id: z.string().uuid().optional(),
     categoryId: z.string().uuid().nullable().optional(),
+    featured: z.boolean().optional(),
     status: z.enum(["draft", "scheduled", "published", "archived"]),
     scheduledFor: z.string().datetime().nullable().optional(),
     translations: z.array(translationSchema).min(1),

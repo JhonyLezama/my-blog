@@ -1,29 +1,86 @@
-import Link from "next/link";
+"use client";
+
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Link, usePathname } from "@/i18n/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitch } from "@/components/language-switch";
+import { SignOutButton } from "@/components/sign-out-button";
+import { createClient } from "@/lib/supabase/client";
 
-export function SiteHeader() {
-  const t = useTranslations("nav");
+export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
+  const tNav = useTranslations("nav");
+  const tBrand = useTranslations("brand");
+  const pathname = usePathname();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  const isHome = pathname === "/";
+  const isAdmin = pathname.startsWith("/admin");
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setIsAuthenticated(Boolean(session?.user));
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(Boolean(session?.user));
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
 
   return (
     <header className="border-b border-line">
       <nav className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-        <Link href="/" className="font-display text-2xl font-semibold tracking-tight">
-          Aliento
-          <span className="ml-2 hidden font-ui text-xs font-normal text-muted sm:inline">
-            {t("home") === "Home" ? "Fe, salud y vida cotidiana" : "Fe, salud y vida cotidiana"}
-          </span>
+        <Link href="/" className="group flex items-center gap-2">
+          {logoUrl ? (
+            <img
+              src={logoUrl}
+              alt="Logo"
+              className="h-9 w-auto max-w-[160px] object-contain transition-opacity group-hover:opacity-90"
+            />
+          ) : (
+            <span className="font-display text-2xl font-semibold tracking-tight text-ink transition-colors group-hover:text-olive">
+              {tBrand("name")}
+            </span>
+          )}
         </Link>
-        <div className="flex items-center gap-3">
-          <Link href="/blog" className="font-ui text-sm text-muted hover:text-ink">
-            {t("home")}
+
+        <div className="flex items-center gap-4">
+          <Link
+            href="/"
+            className={`font-ui text-sm transition-colors ${
+              isHome
+                ? "font-medium text-ink"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            {tNav("home")}
           </Link>
-          <Link href="/admin" className="font-ui text-sm text-muted hover:text-ink">
-            {t("admin")}
+          <Link
+            href="/admin"
+            className={`font-ui text-sm transition-colors ${
+              isAdmin
+                ? "font-medium text-ink"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            {tNav("admin")}
           </Link>
+          <div className="h-4 w-px bg-line" aria-hidden="true" />
           <LanguageSwitch />
           <ThemeToggle />
+          {(isAuthenticated || isAdmin) && (
+            <>
+              <div className="h-4 w-px bg-line" aria-hidden="true" />
+              <SignOutButton variant="ghost" />
+            </>
+          )}
         </div>
       </nav>
     </header>

@@ -22,6 +22,7 @@ export default async function NewArticlePage({
   const initial: EditorInitialData = {
     status: "draft",
     categoryId: null,
+    featured: false,
     scheduledFor: null,
     categories: (categories ?? []) as EditorInitialData["categories"],
     translations: emptyTranslations(),

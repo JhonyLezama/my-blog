@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { CommentAvatar } from "./comment-avatar";
+import { CommentBody } from "./comment-body";
 import { ReactionButton } from "./reaction-button";
 import type { Locale } from "../lib/i18n";
 import {
@@ -50,6 +51,11 @@ export function CommentsSection({
   const tree = useMemo(() => buildCommentTree(rows), [rows]);
   const visibleCount = useMemo(() => visibleCommentCount(rows), [rows]);
 
+  const INITIAL_VISIBLE_COUNT = 5;
+  const [visibleLimit, setVisibleLimit] = useState(INITIAL_VISIBLE_COUNT);
+  const visibleTree = useMemo(() => tree.slice(0, visibleLimit), [tree, visibleLimit]);
+  const remainingCount = tree.length - visibleLimit;
+
   const [body, setBody] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -91,7 +97,11 @@ export function CommentsSection({
             </p>
           </div>
           {labelKey === "visible" ? (
-            <p className="font-reading text-sm whitespace-pre-wrap">{node.body}</p>
+            <CommentBody
+              body={node.body}
+              expandLabel={t("readMore")}
+              collapseLabel={t("readLess")}
+            />
           ) : (
             <p className="font-ui text-sm italic text-muted">{t(labelKey)}</p>
           )}
@@ -337,7 +347,20 @@ export function CommentsSection({
           {tree.length === 0 ? (
             <p className="mt-6 font-ui text-sm text-muted">{t("empty")}</p>
           ) : (
-            <ul className="mt-6 space-y-2">{tree.map(renderNode)}</ul>
+            <>
+              <ul className="mt-6 space-y-2">{visibleTree.map(renderNode)}</ul>
+              {remainingCount > 0 && (
+                <div className="mt-6 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((prev) => prev + 5)}
+                    className="rounded-full border border-line bg-surface px-5 py-2 font-ui text-xs font-medium text-ink transition-colors hover:border-olive hover:text-olive shadow-xs"
+                  >
+                    {t("showMoreComments", { count: remainingCount })}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </>
       )}

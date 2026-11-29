@@ -108,32 +108,37 @@ export function PostCard({
     ),
     createElement(
       "div",
-      { className: "space-y-3 p-6" },
+      { className: "space-y-2 p-3.5 sm:space-y-3 sm:p-5" },
       post.categoryName &&
         createElement(
           "p",
           {
             className:
-              "flex items-center gap-2 font-ui text-xs uppercase tracking-widest text-terracotta",
+              "flex items-center gap-1.5 font-ui text-[10px] uppercase tracking-widest text-terracotta sm:gap-2 sm:text-xs",
           },
           createElement(Icon, { name: "tag" }),
           post.categoryName
         ),
       createElement(
         "h3",
-        { className: "font-display text-2xl leading-snug" },
+        { className: "font-display text-base leading-snug line-clamp-2 sm:text-xl" },
         createElement(
           LinkComponent,
           { href, className: "hover:text-olive" },
           post.title
         )
       ),
-      post.excerpt && createElement("p", { className: "text-muted" }, post.excerpt),
+      post.excerpt &&
+        createElement(
+          "p",
+          { className: "text-xs text-muted line-clamp-2 sm:text-sm sm:line-clamp-3" },
+          post.excerpt
+        ),
       createElement(
         "div",
         {
           className:
-            "flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 font-ui text-xs text-muted",
+            "flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 font-ui text-[11px] text-muted sm:gap-x-4 sm:gap-y-2 sm:pt-2 sm:text-xs",
         },
         date &&
           createElement(

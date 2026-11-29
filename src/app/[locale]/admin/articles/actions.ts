@@ -120,6 +120,7 @@ export async function saveArticle(
 
     const postValues = {
       category_id: data.categoryId ?? null,
+      featured: Boolean(data.featured),
       status: effectiveMode,
       published_at: publishedAt,
       scheduled_for:
@@ -191,3 +192,28 @@ export async function saveArticle(
     };
   }
 }
+
+export async function deleteArticle(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    if (!id || typeof id !== "string") {
+      return { ok: false, error: "ID de artículo no válido" };
+    }
+    const { supabase } = await requireAdmin();
+
+    const { error } = await supabase.from("posts").delete().eq("id", id);
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    revalidatePublic();
+    return { ok: true };
+  } catch (caught) {
+    return {
+      ok: false,
+      error: caught instanceof Error ? caught.message : "Error inesperado",
+    };
+  }
+}
+

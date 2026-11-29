@@ -30,4 +30,26 @@ describe("NewsletterFooter", () => {
     );
     expect(html).toContain("FORMULARIO");
   });
+
+  it("oculta el formulario en rutas de administracion", () => {
+    pathname.value = "/es/admin/articles/new";
+    const html = renderToStaticMarkup(
+      React.createElement(NewsletterFooter, { locale: "es" })
+    );
+    expect(html).not.toContain("FORMULARIO");
+
+    pathname.value = "/es/admin";
+    const htmlAdmin = renderToStaticMarkup(
+      React.createElement(NewsletterFooter, { locale: "es" })
+    );
+    expect(htmlAdmin).not.toContain("FORMULARIO");
+  });
+
+  it("oculta el formulario en rutas de autenticacion", () => {
+    pathname.value = "/es/auth/signin";
+    const html = renderToStaticMarkup(
+      React.createElement(NewsletterFooter, { locale: "es" })
+    );
+    expect(html).not.toContain("FORMULARIO");
+  });
 });

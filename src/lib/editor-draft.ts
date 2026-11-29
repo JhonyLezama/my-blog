@@ -18,6 +18,7 @@ export interface EditorInitialData {
   id?: string;
   status: string;
   categoryId: string | null;
+  featured?: boolean;
   scheduledFor: string | null;
   categories: Array<{ id: string; name_es: string; name_en: string }>;
   translations: Record<EditorLocale, EditorTranslation>;

@@ -1,0 +1,263 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { deleteArticle } from "@/app/[locale]/admin/articles/actions";
+
+export interface ArticleRow {
+  id: string;
+  status: "draft" | "scheduled" | "published" | "archived" | string;
+  updated_at: string;
+  published_at?: string | null;
+  scheduled_for?: string | null;
+  post_translations: Array<{
+    locale: string;
+    title: string;
+    slug: string;
+    is_published: boolean;
+  }>;
+}
+
+interface ArticlesAdminProps {
+  locale: string;
+  rows: ArticleRow[];
+}
+
+const STATUS_FILTERS = ["all", "published", "draft", "scheduled", "archived"] as const;
+
+export function ArticlesAdmin({ locale, rows }: ArticlesAdminProps) {
+  const t = useTranslations("adminArticles");
+  const router = useRouter();
+
+  const [activeFilter, setActiveFilter] = useState<(typeof STATUS_FILTERS)[number]>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [articleToDelete, setArticleToDelete] = useState<ArticleRow | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const filteredRows = useMemo(() => {
+    return rows.filter((row) => {
+      if (activeFilter !== "all" && row.status !== activeFilter) {
+        return false;
+      }
+      if (!searchQuery.trim()) return true;
+
+      const query = searchQuery.toLowerCase();
+      return row.post_translations?.some(
+        (tr) =>
+          tr.title.toLowerCase().includes(query) ||
+          tr.slug.toLowerCase().includes(query)
+      );
+    });
+  }, [rows, activeFilter, searchQuery]);
+
+  const handleDelete = (article: ArticleRow) => {
+    setError(null);
+    setArticleToDelete(article);
+  };
+
+  const confirmDelete = () => {
+    if (!articleToDelete) return;
+    const targetId = articleToDelete.id;
+    setDeletingId(targetId);
+
+    startTransition(async () => {
+      const result = await deleteArticle(targetId);
+      setDeletingId(null);
+      if (!result.ok) {
+        setError(result.error ?? t("deleteError"));
+      } else {
+        setArticleToDelete(null);
+        router.refresh();
+      }
+    });
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "published":
+        return "bg-olive/15 text-olive border-olive/30";
+      case "scheduled":
+        return "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30";
+      case "archived":
+        return "bg-terracotta/15 text-terracotta border-terracotta/30";
+      case "draft":
+      default:
+        return "bg-muted/15 text-muted border-line";
+    }
+  };
+
+  return (
+    <section className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="font-ui text-sm uppercase tracking-widest text-terracotta">Aliento</p>
+          <h1 className="font-display text-4xl">{t("title")}</h1>
+        </div>
+        <Link
+          href="/admin/articles/new"
+          className="rounded-full bg-olive px-5 py-2 font-ui text-sm text-white hover:opacity-90"
+        >
+          {t("new")}
+        </Link>
+      </header>
+
+      {error && (
+        <div className="rounded-lg border border-terracotta/30 bg-terracotta/10 p-4 font-ui text-sm text-terracotta">
+          {error}
+        </div>
+      )}
+
+      {/* Filtros por estado y buscador */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <nav className="flex flex-wrap gap-2 font-ui text-xs sm:text-sm">
+          {STATUS_FILTERS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setActiveFilter(item)}
+              className={`rounded-full border px-4 py-1.5 transition-colors ${
+                activeFilter === item
+                  ? "border-olive bg-olive text-white"
+                  : "border-line text-muted hover:border-olive hover:text-olive"
+              }`}
+            >
+              {t(item)}
+            </button>
+          ))}
+        </nav>
+
+        <div className="relative w-full sm:w-64">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t("searchPlaceholder")}
+            className="w-full rounded-full border border-line bg-surface px-4 py-1.5 font-ui text-xs outline-none placeholder:text-muted focus:border-olive sm:text-sm"
+          />
+        </div>
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="font-ui text-sm text-muted">{t("empty")}</p>
+      ) : filteredRows.length === 0 ? (
+        <div className="rounded-xl border border-line bg-surface p-8 text-center">
+          <p className="font-ui text-sm text-muted">{t("noMatches")}</p>
+        </div>
+      ) : (
+        <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+          {filteredRows.map((row) => {
+            const translation =
+              row.post_translations?.find((item) => item.locale === locale) ??
+              row.post_translations?.[0];
+            const isRowDeleting = deletingId === row.id && isPending;
+
+            return (
+              <li
+                key={row.id}
+                className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-display text-lg">{translation?.title || "—"}</p>
+                    <span
+                      className={`inline-block rounded-full border px-2.5 py-0.5 font-ui text-[11px] font-medium uppercase tracking-wider ${getStatusBadge(
+                        row.status
+                      )}`}
+                    >
+                      {t.has(row.status) ? t(row.status) : row.status}
+                    </span>
+                  </div>
+                  <p className="font-ui text-xs text-muted">
+                    {t("updated")}{" "}
+                    {new Date(row.updated_at).toLocaleDateString(locale, {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                    })}
+                    {row.scheduled_for && row.status === "scheduled" && (
+                      <span>
+                        {" "}
+                        · {t("scheduleDate")}:{" "}
+                        {new Date(row.scheduled_for).toLocaleDateString(locale)}
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-4">
+                  <Link
+                    href={`/admin/articles/${row.id}`}
+                    className="font-ui text-sm text-olive hover:underline"
+                  >
+                    {t("edit")} →
+                  </Link>
+
+                  <button
+                    type="button"
+                    disabled={isRowDeleting}
+                    onClick={() => handleDelete(row)}
+                    className="font-ui text-sm text-terracotta hover:underline disabled:opacity-50"
+                  >
+                    {isRowDeleting ? t("deleting") : t("delete")}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {/* Modal de confirmación para eliminar */}
+      {articleToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-line bg-surface p-6 shadow-xl">
+            <h2 className="font-display text-xl text-terracotta">{t("delete")}</h2>
+            <p className="font-ui text-sm leading-relaxed text-muted">
+              {t("deleteConfirm")}
+            </p>
+            <div className="rounded-lg border border-line bg-background/50 p-3">
+              <p className="font-display text-base font-semibold">
+                {articleToDelete.post_translations?.find((item) => item.locale === locale)
+                  ?.title ||
+                  articleToDelete.post_translations?.[0]?.title ||
+                  articleToDelete.id}
+              </p>
+            </div>
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setArticleToDelete(null)}
+                disabled={isPending}
+                className="rounded-full border border-line px-4 py-2 font-ui text-sm text-muted hover:border-olive hover:text-ink disabled:opacity-50"
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={isPending}
+                className="rounded-full bg-terracotta px-5 py-2 font-ui text-sm text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {isPending ? t("deleting") : t("confirm")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div>
+        <Link href="/admin" className="font-ui text-sm text-olive hover:underline">
+          ← {t("back")}
+        </Link>
+      </div>
+    </section>
+  );
+}

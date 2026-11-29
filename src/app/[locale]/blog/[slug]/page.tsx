@@ -6,9 +6,11 @@ import { readingMinutes } from "@/lib/reading-time";
 import { isPubliclyVisible, publicVisibilityQuery } from "@/lib/posts-visibility";
 import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
 import { ArticleView } from "@/components/ArticleView";
+import { RelatedPosts } from "@/components/related-posts";
 import { CommentsSection } from "@/components/comments-section";
 import { fetchComments, getCommentViewer } from "@/lib/comments";
 import { fetchReactionCounts, fetchViewerReactions } from "@/lib/reactions";
+import { fetchRelatedPosts } from "@/lib/related-posts";
 
 export const revalidate = 60;
 
@@ -67,7 +69,7 @@ export default async function PostPage({
     .from("post_translations")
     .select(
       `title, excerpt, content_html, seo_title, seo_description,
-       posts!inner(id, status, published_at, reading_minutes,
+       posts!inner(id, category_id, status, published_at, reading_minutes,
          categories(slug, name_es, name_en))`
     )
     .eq("locale", locale)
@@ -91,6 +93,7 @@ export default async function PostPage({
     posts: {
       published_at: string | null;
       id: string;
+      category_id: string | null;
       reading_minutes: number;
       categories: { slug: string; name_es: string; name_en: string } | null;
     };
@@ -102,6 +105,18 @@ export default async function PostPage({
     : "";
   const categoryName =
     locale === "en" ? post.posts?.categories?.name_en : post.posts?.categories?.name_es;
+
+  let relatedPosts: Awaited<ReturnType<typeof fetchRelatedPosts>> = [];
+  try {
+    relatedPosts = await fetchRelatedPosts(supabase, {
+      locale,
+      currentPostId: post.posts.id,
+      categoryId: post.posts.category_id,
+      limit: 3,
+    });
+  } catch {
+    // Si no hay artículos relacionados o falla la consulta, no interrumpe la carga
+  }
 
   let comments: Awaited<ReturnType<typeof fetchComments>> = [];
   let viewer: { id: string; name: string } | null = null;
@@ -149,6 +164,7 @@ export default async function PostPage({
         category={categoryName ?? ""}
         locale={locale}
       />
+      <RelatedPosts posts={relatedPosts} locale={locale} />
       <CommentsSection
         postId={post.posts.id}
         rows={comments}

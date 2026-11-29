@@ -13,6 +13,7 @@ import { slugify } from "@/lib/slug";
 import { mediaUrl } from "@/lib/media";
 import type { ArticleInput } from "@/lib/admin-validation";
 import {
+  deleteArticle,
   saveArticle,
   type SaveMode,
 } from "@/app/[locale]/admin/articles/actions";
@@ -47,6 +48,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
   const [activeLocale, setActiveLocale] = useState<EditorLocale>("es");
   const [translations, setTranslations] = useState(initial.translations);
   const [categoryId, setCategoryId] = useState(initial.categoryId ?? "");
+  const [featured, setFeatured] = useState(Boolean(initial.featured));
   const [scheduledFor, setScheduledFor] = useState(initial.scheduledFor ?? "");
   const [articleId, setArticleId] = useState(initial.id ?? "");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">(
@@ -65,6 +67,23 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
   const [previewProps, setPreviewProps] = useState<
     ReturnType<typeof buildPreviewProps> | null
   >(null);
+
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteArticle = async () => {
+    if (!articleId) return;
+    setIsDeleting(true);
+    setSaveError(null);
+    const result = await deleteArticle(articleId);
+    if (!result.ok) {
+      setSaveError(result.error ?? t("deleteError"));
+      setIsDeleting(false);
+      setConfirmDeleteOpen(false);
+    } else {
+      router.push("/admin/articles");
+    }
+  };
 
   const editor = useCreateBlockNote({
     schema: editorSchema,
@@ -117,6 +136,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
       return {
         id: articleId || undefined,
         categoryId: categoryId || null,
+        featured,
         status,
         scheduledFor:
           status === "scheduled" && scheduledFor
@@ -142,7 +162,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
         }),
       };
     },
-    [articleId, categoryId, scheduledFor]
+    [articleId, categoryId, featured, scheduledFor]
   );
 
   const commit = useCallback(
@@ -221,7 +241,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
     }, 2000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [translations, categoryId, scheduledFor]);
+  }, [translations, categoryId, featured, scheduledFor]);
 
   function updateTranslation(field: keyof EditorTranslation, value: string) {
     setTranslations((current) => ({
@@ -348,9 +368,12 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
     <section className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-ui text-sm uppercase tracking-widest text-terracotta">
-            Aliento
-          </p>
+          <Link
+            href="/admin/articles"
+            className="mb-1 inline-flex items-center gap-1 font-ui text-xs text-muted transition-colors hover:text-ink"
+          >
+            ← {t("back")}
+          </Link>
           <h1 className="font-display text-3xl">
             {articleId ? t("edit") : t("new")}
           </h1>
@@ -456,6 +479,22 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
           />
           <FieldError name={`${activeLocale}.seoDescription`} />
         </label>
+        <label className="sm:col-span-2 flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-olive">
+          <div>
+            <span className="block font-ui text-sm font-medium text-ink">
+              {t("featured")}
+            </span>
+            <span className="block font-ui text-xs text-muted">
+              {t("featuredHint")}
+            </span>
+          </div>
+          <input
+            type="checkbox"
+            checked={featured}
+            onChange={(event) => setFeatured(event.target.checked)}
+            className="h-4 w-4 accent-olive"
+          />
+        </label>
       </div>
 
       <div className="rounded-xl border border-line bg-surface">
@@ -512,7 +551,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 rounded-xl border border-line p-5">
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-end justify-between gap-4 rounded-xl border border-line bg-surface/95 p-5 shadow-lg backdrop-blur-sm">
         <label className="space-y-1">
           <span className="block font-ui text-xs uppercase tracking-widest text-muted">
             {t("scheduleDate")}
@@ -567,6 +606,16 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
           >
             {t("archive")}
           </button>
+          {articleId && (
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteOpen(true)}
+              disabled={isDeleting || saveState === "saving"}
+              className="rounded-full border border-terracotta/40 px-4 py-2 font-ui text-sm text-terracotta hover:bg-terracotta/10 disabled:opacity-50"
+            >
+              {isDeleting ? t("deleting") : t("delete")}
+            </button>
+          )}
         </div>
       </div>
 
@@ -674,6 +723,44 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
               }`}
             >
               <ArticleView {...previewProps} onBack={() => setPreviewOpen(false)} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDeleteOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-line bg-surface p-6 shadow-xl">
+            <h2 className="font-display text-xl text-terracotta">{t("delete")}</h2>
+            <p className="font-ui text-sm leading-relaxed text-muted">
+              {t("deleteConfirm")}
+            </p>
+            <div className="rounded-lg border border-line bg-background/50 p-3">
+              <p className="font-display text-base font-semibold">
+                {translations[activeLocale].title || translations.es.title || "Artículo"}
+              </p>
+            </div>
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(false)}
+                disabled={isDeleting}
+                className="rounded-full border border-line px-4 py-2 font-ui text-sm text-muted hover:border-olive hover:text-ink disabled:opacity-50"
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteArticle}
+                disabled={isDeleting}
+                className="rounded-full bg-terracotta px-5 py-2 font-ui text-sm text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {isDeleting ? t("deleting") : t("confirm")}
+              </button>
             </div>
           </div>
         </div>

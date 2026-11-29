@@ -1,12 +1,14 @@
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 import { buildPostQuery } from "@/lib/posts";
 import { publicVisibilityQuery } from "@/lib/posts-visibility";
 import { NewsletterFormSection } from "@/components/newsletter-form-section";
-import { PostCard } from "@/components/post-card";
+import { FeaturedPostCard } from "@/components/featured-post-card";
+import { VerseOfDayCard } from "@/components/verse-of-day-card";
+import { fetchVerseOfTheDay } from "@/lib/verses";
+import { PostsFilter } from "@/components/posts-filter";
 
 export const revalidate = 60;
 
@@ -19,6 +21,7 @@ interface PostRow {
   reading_minutes: number;
   published_at: string | null;
   cover_path: string | null;
+  featured: boolean;
   categories: { slug: string; name_es: string; name_en: string } | null;
 }
 
@@ -31,17 +34,14 @@ export default async function HomePage({
   if (!isLocale(locale)) notFound();
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
-  const q = buildPostQuery({ locale });
+  const q = buildPostQuery({ locale, limit: 24 });
   const visibility = publicVisibilityQuery();
   const { data: posts } = await supabase
     .from("post_translations")
     .select(
       `id, title, slug, excerpt, content_html,
-       posts!inner(id, reading_minutes, published_at, cover_path,
+       posts!inner(id, featured, reading_minutes, published_at, cover_path,
          categories(slug, name_es, name_en))`
     )
     .eq("locale", q.locale)
@@ -58,6 +58,7 @@ export default async function HomePage({
     excerpt: string | null;
     content_html: string | null;
     posts: {
+      featured: boolean;
       reading_minutes: number;
       published_at: string | null;
       cover_path: string | null;
@@ -72,37 +73,38 @@ export default async function HomePage({
     reading_minutes: p.posts?.reading_minutes ?? 1,
     published_at: p.posts?.published_at ?? null,
     cover_path: p.posts?.cover_path ?? null,
+    featured: Boolean(p.posts?.featured),
     categories: p.posts?.categories ?? null,
   }));
+
+  const verse = await fetchVerseOfTheDay(supabase, locale as "es" | "en").catch(() => null);
 
   return (
     <HomeContent
       locale={locale}
-      isAuthenticated={Boolean(user)}
-      email={user?.email}
       posts={rows}
+      verse={verse}
     />
   );
 }
 
 function HomeContent({
   locale,
-  isAuthenticated,
-  email,
   posts,
+  verse,
 }: {
   locale: Locale;
-  isAuthenticated: boolean;
-  email?: string;
   posts: PostRow[];
+  verse: Awaited<ReturnType<typeof fetchVerseOfTheDay>> | null;
 }) {
   const t = useTranslations("home");
-  const tNav = useTranslations("nav");
-  const tPost = useTranslations("post");
-  const tBrand = useTranslations("brand");
+
+  const featuredPost = posts.find((p) => p.featured) || posts[0];
+  const otherPosts = posts.filter((p) => p.id !== featuredPost?.id);
 
   return (
-    <section className="space-y-10">
+    <section className="space-y-12">
+      {/* Encabezado editorial */}
       <div className="space-y-3">
         <p className="font-ui text-sm uppercase tracking-[0.2em] text-terracotta">
           {t("eyebrow")}
@@ -113,66 +115,45 @@ function HomeContent({
         <p className="max-w-2xl text-lg leading-relaxed text-muted">{t("subtitle")}</p>
       </div>
 
-      <div className="rounded-xl border border-line bg-surface p-6">
-        <h2 className="font-display text-2xl">{tBrand("tagline")}</h2>
-        <div className="mt-4">
-          {isAuthenticated ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="font-ui text-sm">{email}</span>
-              <Link
-                href="/admin"
-                className="rounded-full bg-olive px-5 py-2 font-ui text-sm text-white hover:opacity-90"
-              >
-                {tNav("admin")}
-              </Link>
-            </div>
-          ) : (
-            <Link
-              href="/auth/signin"
-              className="inline-block rounded-full bg-olive px-5 py-2 font-ui text-sm text-white hover:opacity-90"
-            >
-              {tNav("signIn")}
-            </Link>
-          )}
-        </div>
-      </div>
+      {/* 1. Artículo Destacado principal */}
+      {featuredPost && (
+        <FeaturedPostCard
+          post={{
+            id: featuredPost.id,
+            title: featuredPost.title,
+            slug: featuredPost.slug,
+            excerpt: featuredPost.excerpt,
+            readingMinutes: featuredPost.reading_minutes,
+            publishedAt: featuredPost.published_at,
+            coverPath: featuredPost.cover_path,
+            contentHtml: featuredPost.content_html,
+            categoryName:
+              locale === "en"
+                ? (featuredPost.categories?.name_en ?? null)
+                : (featuredPost.categories?.name_es ?? null),
+          }}
+          locale={locale}
+        />
+      )}
 
+      {/* 2. Versículo / Reflexión del día */}
+      {verse && <VerseOfDayCard verse={verse} locale={locale} />}
+
+      {/* 3. Posts con filtro de categoría + buscador */}
+      {otherPosts.length > 0 && (
+        <PostsFilter
+          posts={otherPosts}
+          locale={locale}
+          baseUrl={process.env.NEXT_PUBLIC_SUPABASE_URL}
+        />
+      )}
+
+      {posts.length === 0 && (
+        <p className="mt-4 font-ui text-sm text-muted">{t("empty")}</p>
+      )}
+
+      {/* Formulario de newsletter al pie de la portada */}
       <NewsletterFormSection locale={locale} source="home" />
-
-      <div>
-        <h2 className="font-display text-3xl">{t("latest")}</h2>
-        {posts.length === 0 ? (
-          <p className="mt-4 font-ui text-sm text-muted">{t("empty")}</p>
-        ) : (
-          <ul className="mt-6 grid gap-5 sm:grid-cols-2">
-            {posts.map((p) => (
-              <PostCard
-                key={p.id}
-                post={{
-                  id: p.id,
-                  title: p.title,
-                  slug: p.slug,
-                  excerpt: p.excerpt,
-                  readingMinutes: p.reading_minutes,
-                  publishedAt: p.published_at,
-                  coverPath: p.cover_path,
-                  contentHtml: p.content_html,
-                  categoryName:
-                    locale === "en"
-                      ? (p.categories?.name_en ?? null)
-                      : (p.categories?.name_es ?? null),
-                }}
-                locale={locale}
-                baseUrl={process.env.NEXT_PUBLIC_SUPABASE_URL}
-                readingTimeLabel={tPost("readingTime", {
-                  minutes: p.reading_minutes,
-                })}
-                LinkComponent={Link}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
     </section>
   );
 }
