@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { buildPostQuery } from "@/lib/posts";
 import { publicVisibilityQuery } from "@/lib/posts-visibility";
 import { NewsletterFormSection } from "@/components/newsletter-form-section";
+import { PostCard } from "@/components/post-card";
 
 export const revalidate = 60;
 
@@ -14,6 +15,7 @@ interface PostRow {
   title: string;
   slug: string;
   excerpt: string | null;
+  content_html: string | null;
   reading_minutes: number;
   published_at: string | null;
   cover_path: string | null;
@@ -38,7 +40,7 @@ export default async function HomePage({
   const { data: posts } = await supabase
     .from("post_translations")
     .select(
-      `id, title, slug, excerpt,
+      `id, title, slug, excerpt, content_html,
        posts!inner(id, reading_minutes, published_at, cover_path,
          categories(slug, name_es, name_en))`
     )
@@ -54,6 +56,7 @@ export default async function HomePage({
     title: string;
     slug: string;
     excerpt: string | null;
+    content_html: string | null;
     posts: {
       reading_minutes: number;
       published_at: string | null;
@@ -65,6 +68,7 @@ export default async function HomePage({
     title: p.title,
     slug: p.slug,
     excerpt: p.excerpt,
+    content_html: p.content_html ?? "",
     reading_minutes: p.posts?.reading_minutes ?? 1,
     published_at: p.posts?.published_at ?? null,
     cover_path: p.posts?.cover_path ?? null,
@@ -142,23 +146,29 @@ function HomeContent({
         ) : (
           <ul className="mt-6 grid gap-5 sm:grid-cols-2">
             {posts.map((p) => (
-              <li
+              <PostCard
                 key={p.id}
-                className="rounded-xl border border-line bg-surface p-6 transition-shadow hover:shadow-md"
-              >
-                <p className="font-ui text-xs uppercase tracking-widest text-terracotta">
-                  {locale === "en" ? p.categories?.name_en : p.categories?.name_es}
-                </p>
-                <h3 className="mt-2 font-display text-2xl leading-snug">
-                  <Link href={`/blog/${p.slug}`} className="hover:text-olive">
-                    {p.title}
-                  </Link>
-                </h3>
-                {p.excerpt && <p className="mt-2 text-muted">{p.excerpt}</p>}
-                <p className="mt-4 font-ui text-xs text-muted">
-                  {tPost("readingTime", { minutes: p.reading_minutes })}
-                </p>
-              </li>
+                post={{
+                  id: p.id,
+                  title: p.title,
+                  slug: p.slug,
+                  excerpt: p.excerpt,
+                  readingMinutes: p.reading_minutes,
+                  publishedAt: p.published_at,
+                  coverPath: p.cover_path,
+                  contentHtml: p.content_html,
+                  categoryName:
+                    locale === "en"
+                      ? (p.categories?.name_en ?? null)
+                      : (p.categories?.name_es ?? null),
+                }}
+                locale={locale}
+                baseUrl={process.env.NEXT_PUBLIC_SUPABASE_URL}
+                readingTimeLabel={tPost("readingTime", {
+                  minutes: p.reading_minutes,
+                })}
+                LinkComponent={Link}
+              />
             ))}
           </ul>
         )}
