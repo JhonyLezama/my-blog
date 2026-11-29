@@ -18,6 +18,8 @@ export const articleInputSchema = z
     id: z.string().uuid().optional(),
     categoryId: z.string().uuid().nullable().optional(),
     featured: z.boolean().optional(),
+    audioPath: z.string().nullable().optional(),
+    audioTitle: z.string().max(160).nullable().optional(),
     status: z.enum(["draft", "scheduled", "published", "archived"]),
     scheduledFor: z.string().datetime().nullable().optional(),
     translations: z.array(translationSchema).min(1),

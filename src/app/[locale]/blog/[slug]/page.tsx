@@ -11,6 +11,7 @@ import { CommentsSection } from "@/components/comments-section";
 import { fetchComments, getCommentViewer } from "@/lib/comments";
 import { fetchReactionCounts, fetchViewerReactions } from "@/lib/reactions";
 import { fetchRelatedPosts } from "@/lib/related-posts";
+import { fetchAuthorProfile } from "@/lib/authors";
 
 export const revalidate = 60;
 
@@ -69,7 +70,7 @@ export default async function PostPage({
     .from("post_translations")
     .select(
       `title, excerpt, content_html, seo_title, seo_description,
-       posts!inner(id, category_id, status, published_at, reading_minutes,
+       posts!inner(id, author_id, category_id, status, published_at, reading_minutes, audio_path, audio_title,
          categories(slug, name_es, name_en))`
     )
     .eq("locale", locale)
@@ -91,13 +92,23 @@ export default async function PostPage({
     excerpt: string | null;
     content_html: string;
     posts: {
-      published_at: string | null;
       id: string;
+      author_id: string;
+      published_at: string | null;
       category_id: string | null;
       reading_minutes: number;
+      audio_path?: string | null;
+      audio_title?: string | null;
       categories: { slug: string; name_es: string; name_en: string } | null;
     };
   };
+
+  const author = await fetchAuthorProfile(supabase, post.posts.author_id);
+  const audioUrl = post.posts.audio_path
+    ? (post.posts.audio_path.startsWith("http")
+        ? post.posts.audio_path
+        : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${post.posts.audio_path}`)
+    : null;
 
   const minutes = post.posts?.reading_minutes || readingMinutes(post.content_html);
   const date = post.posts?.published_at
@@ -147,7 +158,7 @@ export default async function PostPage({
     datePublished: post.posts?.published_at ?? undefined,
     inLanguage: locale,
     articleSection: categoryName ?? undefined,
-    author: { "@type": "Person", name: "Aliento" },
+    author: { "@type": "Person", name: author?.name || "Aliento" },
   };
 
   return (
@@ -163,6 +174,9 @@ export default async function PostPage({
         date={date}
         category={categoryName ?? ""}
         locale={locale}
+        author={author}
+        audioUrl={audioUrl}
+        audioTitle={post.posts?.audio_title}
       />
       <RelatedPosts posts={relatedPosts} locale={locale} />
       <CommentsSection

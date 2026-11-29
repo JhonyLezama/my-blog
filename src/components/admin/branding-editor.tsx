@@ -3,12 +3,14 @@
 import { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { updateSiteBranding } from "@/app/[locale]/admin/branding/actions";
+import type { SiteSocials } from "@/lib/branding";
 
 interface BrandingEditorProps {
   initialLogoUrl: string | null;
   initialLogoPath: string | null;
   initialFaviconUrl: string | null;
   initialFaviconPath: string | null;
+  initialSocials?: SiteSocials;
 }
 
 export function BrandingEditor({
@@ -16,6 +18,7 @@ export function BrandingEditor({
   initialLogoPath,
   initialFaviconUrl,
   initialFaviconPath,
+  initialSocials,
 }: BrandingEditorProps) {
   const t = useTranslations("adminBranding");
 
@@ -23,6 +26,12 @@ export function BrandingEditor({
   const [logoPreview, setLogoPreview] = useState<string | null>(initialLogoUrl);
   const [faviconPath, setFaviconPath] = useState<string | null>(initialFaviconPath);
   const [faviconPreview, setFaviconPreview] = useState<string | null>(initialFaviconUrl);
+
+  const [instagram, setInstagram] = useState(initialSocials?.instagram ?? "");
+  const [youtube, setYoutube] = useState(initialSocials?.youtube ?? "");
+  const [whatsapp, setWhatsapp] = useState(initialSocials?.whatsapp ?? "");
+  const [facebook, setFacebook] = useState(initialSocials?.facebook ?? "");
+  const [spotify, setSpotify] = useState(initialSocials?.spotify ?? "");
 
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingFavicon, setUploadingFavicon] = useState(false);
@@ -76,6 +85,13 @@ export function BrandingEditor({
     const res = await updateSiteBranding({
       logoPath,
       faviconPath,
+      socials: {
+        instagram,
+        youtube,
+        whatsapp,
+        facebook,
+        spotify,
+      },
     });
 
     if (res.ok) {
@@ -206,6 +222,71 @@ export function BrandingEditor({
                 {t("removeFavicon")}
               </button>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Configuración de Redes Sociales */}
+      <div className="rounded-xl border border-line bg-surface p-6 space-y-4">
+        <div>
+          <h2 className="font-display text-xl font-semibold text-ink">{t("socialsTitle")}</h2>
+          <p className="font-ui text-xs text-muted mt-1">{t("socialsDesc")}</p>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <label className="block font-ui text-xs font-medium text-ink/80 mb-1">{t("instagram")}</label>
+            <input
+              type="url"
+              placeholder="https://instagram.com/tu_cuenta"
+              value={instagram}
+              onChange={(e) => setInstagram(e.target.value)}
+              className="w-full rounded-lg border border-line bg-background px-3 py-2 font-ui text-sm outline-none focus:border-olive transition-colors"
+            />
+          </div>
+
+          <div>
+            <label className="block font-ui text-xs font-medium text-ink/80 mb-1">{t("youtube")}</label>
+            <input
+              type="url"
+              placeholder="https://youtube.com/@tu_canal"
+              value={youtube}
+              onChange={(e) => setYoutube(e.target.value)}
+              className="w-full rounded-lg border border-line bg-background px-3 py-2 font-ui text-sm outline-none focus:border-olive transition-colors"
+            />
+          </div>
+
+          <div>
+            <label className="block font-ui text-xs font-medium text-ink/80 mb-1">{t("whatsapp")}</label>
+            <input
+              type="url"
+              placeholder="https://chat.whatsapp.com/... o https://wa.me/..."
+              value={whatsapp}
+              onChange={(e) => setWhatsapp(e.target.value)}
+              className="w-full rounded-lg border border-line bg-background px-3 py-2 font-ui text-sm outline-none focus:border-olive transition-colors"
+            />
+          </div>
+
+          <div>
+            <label className="block font-ui text-xs font-medium text-ink/80 mb-1">{t("facebook")}</label>
+            <input
+              type="url"
+              placeholder="https://facebook.com/tu_pagina"
+              value={facebook}
+              onChange={(e) => setFacebook(e.target.value)}
+              className="w-full rounded-lg border border-line bg-background px-3 py-2 font-ui text-sm outline-none focus:border-olive transition-colors"
+            />
+          </div>
+
+          <div>
+            <label className="block font-ui text-xs font-medium text-ink/80 mb-1">{t("spotify")}</label>
+            <input
+              type="url"
+              placeholder="https://open.spotify.com/show/..."
+              value={spotify}
+              onChange={(e) => setSpotify(e.target.value)}
+              className="w-full rounded-lg border border-line bg-background px-3 py-2 font-ui text-sm outline-none focus:border-olive transition-colors"
+            />
           </div>
         </div>
       </div>

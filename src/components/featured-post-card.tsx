@@ -15,6 +15,7 @@ export interface FeaturedPostData {
   coverPath: string | null;
   contentHtml: string | null;
   categoryName: string | null;
+  hasAudio?: boolean;
 }
 
 interface FeaturedPostCardProps {
@@ -78,11 +79,21 @@ export function FeaturedPostCard({ post, locale }: FeaturedPostCardProps) {
           {/* Contenido editorial */}
           <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-5">
             <div className="space-y-3">
-              {post.categoryName && (
-                <span className="inline-block rounded-full bg-olive/10 px-3 py-1 font-ui text-xs font-medium uppercase tracking-wider text-olive">
-                  {post.categoryName}
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {post.categoryName && (
+                  <span className="inline-block rounded-full bg-olive/10 px-3 py-1 font-ui text-xs font-medium uppercase tracking-wider text-olive">
+                    {post.categoryName}
+                  </span>
+                )}
+                {post.hasAudio && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-1 font-ui text-xs font-medium text-amber-700 dark:text-amber-400">
+                    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+                    </svg>
+                    Audio
+                  </span>
+                )}
+              </div>
 
               <h3 className="font-display text-2xl font-bold leading-snug tracking-tight text-ink transition-colors group-hover:text-olive sm:text-3xl">
                 <Link href={href}>{post.title}</Link>

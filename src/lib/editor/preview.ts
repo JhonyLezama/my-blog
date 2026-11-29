@@ -8,6 +8,8 @@ export interface PreviewInput {
   categoryName: string;
   locale: Locale;
   scheduledFor?: string | null;
+  audioUrl?: string | null;
+  audioTitle?: string | null;
 }
 
 /** Datos de la vista previa, iguales a los de la página pública del artículo. */
@@ -22,5 +24,7 @@ export function buildPreviewProps(input: PreviewInput) {
       : "",
     category: input.categoryName,
     locale: input.locale,
+    audioUrl: input.audioUrl ?? null,
+    audioTitle: input.audioTitle ?? null,
   };
 }

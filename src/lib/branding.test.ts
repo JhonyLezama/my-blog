@@ -28,6 +28,13 @@ describe("resolveBrandingUrls", () => {
       faviconPath: null,
       logoUrl: null,
       faviconUrl: null,
+      socials: {
+        instagram: null,
+        youtube: null,
+        whatsapp: null,
+        facebook: null,
+        spotify: null,
+      },
     });
   });
 });

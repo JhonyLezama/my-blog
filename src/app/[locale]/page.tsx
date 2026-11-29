@@ -9,6 +9,8 @@ import { FeaturedPostCard } from "@/components/featured-post-card";
 import { VerseOfDayCard } from "@/components/verse-of-day-card";
 import { fetchVerseOfTheDay } from "@/lib/verses";
 import { PostsFilter } from "@/components/posts-filter";
+import { EditorialGreeting } from "@/components/editorial-greeting";
+import { PopularPosts } from "@/components/popular-posts";
 
 export const revalidate = 60;
 
@@ -22,6 +24,8 @@ interface PostRow {
   published_at: string | null;
   cover_path: string | null;
   featured: boolean;
+  likes_count: number;
+  audio_path: string | null;
   categories: { slug: string; name_es: string; name_en: string } | null;
 }
 
@@ -41,7 +45,7 @@ export default async function HomePage({
     .from("post_translations")
     .select(
       `id, title, slug, excerpt, content_html,
-       posts!inner(id, featured, reading_minutes, published_at, cover_path,
+       posts!inner(id, featured, reading_minutes, published_at, cover_path, likes_count, audio_path,
          categories(slug, name_es, name_en))`
     )
     .eq("locale", q.locale)
@@ -62,6 +66,8 @@ export default async function HomePage({
       reading_minutes: number;
       published_at: string | null;
       cover_path: string | null;
+      likes_count?: number;
+      audio_path?: string | null;
       categories: { slug: string; name_es: string; name_en: string } | null;
     };
   }>).map((p) => ({
@@ -74,6 +80,8 @@ export default async function HomePage({
     published_at: p.posts?.published_at ?? null,
     cover_path: p.posts?.cover_path ?? null,
     featured: Boolean(p.posts?.featured),
+    likes_count: p.posts?.likes_count ?? 0,
+    audio_path: p.posts?.audio_path ?? null,
     categories: p.posts?.categories ?? null,
   }));
 
@@ -102,13 +110,15 @@ function HomeContent({
   const featuredPost = posts.find((p) => p.featured) || posts[0];
   const otherPosts = posts.filter((p) => p.id !== featuredPost?.id);
 
+  const popularPosts = [...otherPosts]
+    .sort((a, b) => (b.likes_count ?? 0) - (a.likes_count ?? 0))
+    .slice(0, 3);
+
   return (
     <section className="space-y-12">
-      {/* Encabezado editorial */}
+      {/* Encabezado editorial con Saludo contextual y Fecha */}
       <div className="space-y-3">
-        <p className="font-ui text-sm uppercase tracking-[0.2em] text-terracotta">
-          {t("eyebrow")}
-        </p>
+        <EditorialGreeting locale={locale} />
         <h1 className="font-display text-5xl leading-tight sm:text-6xl">
           {t("title")}
         </h1>
@@ -131,6 +141,7 @@ function HomeContent({
               locale === "en"
                 ? (featuredPost.categories?.name_en ?? null)
                 : (featuredPost.categories?.name_es ?? null),
+            hasAudio: Boolean(featuredPost.audio_path),
           }}
           locale={locale}
         />
@@ -138,6 +149,25 @@ function HomeContent({
 
       {/* 2. Versículo / Reflexión del día */}
       {verse && <VerseOfDayCard verse={verse} locale={locale} />}
+
+      {/* 2.5 Lecturas imprescindibles / Más leídas */}
+      {popularPosts.length > 0 && (
+        <PopularPosts
+          locale={locale}
+          posts={popularPosts.map((p) => ({
+            id: p.id,
+            title: p.title,
+            slug: p.slug,
+            excerpt: p.excerpt,
+            readingMinutes: p.reading_minutes,
+            publishedAt: p.published_at,
+            categoryName:
+              locale === "en"
+                ? (p.categories?.name_en ?? null)
+                : (p.categories?.name_es ?? null),
+          }))}
+        />
+      )}
 
       {/* 3. Posts con filtro de categoría + buscador */}
       {otherPosts.length > 0 && (

@@ -121,6 +121,8 @@ export async function saveArticle(
     const postValues = {
       category_id: data.categoryId ?? null,
       featured: Boolean(data.featured),
+      audio_path: data.audioPath ?? null,
+      audio_title: data.audioTitle ?? null,
       status: effectiveMode,
       published_at: publishedAt,
       scheduled_for:

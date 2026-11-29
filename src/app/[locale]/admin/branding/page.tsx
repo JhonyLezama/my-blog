@@ -25,9 +25,9 @@ export default async function AdminBrandingPage({
           >
             ← Volver al Panel
           </Link>
-          <h1 className="font-display text-4xl mt-2">Identidad visual (Logo y Favicon)</h1>
+          <h1 className="font-display text-4xl mt-2">Identidad visual y Redes Sociales</h1>
           <p className="font-ui text-sm text-muted mt-1">
-            Personaliza el isotipo y el ícono de pestaña de la página. El logo ya incluye texto en su propio diseño, por lo que se mostrará solo la imagen.
+            Personaliza el logo, favicon y los enlaces oficiales a tus redes y canales de difusión.
           </p>
         </div>
       </div>
@@ -37,6 +37,7 @@ export default async function AdminBrandingPage({
         initialLogoPath={branding.logoPath}
         initialFaviconUrl={branding.faviconUrl}
         initialFaviconPath={branding.faviconPath}
+        initialSocials={branding.socials}
       />
     </section>
   );

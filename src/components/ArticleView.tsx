@@ -4,6 +4,15 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
 import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
+import { AuthorBioCard } from "@/components/author-bio-card";
+import { AudioPlayer } from "@/components/audio-player";
+
+export interface ArticleAuthor {
+  name: string;
+  avatarUrl?: string | null;
+  bio?: string | null;
+  title?: string | null;
+}
 
 export interface ArticleViewProps {
   title: string;
@@ -12,6 +21,9 @@ export interface ArticleViewProps {
   date: string;
   category: string;
   locale: Locale;
+  author?: ArticleAuthor | null;
+  audioUrl?: string | null;
+  audioTitle?: string | null;
   /** En la vista previa, sustituye el enlace de vuelta por una acción local. */
   onBack?: () => void;
 }
@@ -23,29 +35,69 @@ export function ArticleView({
   date,
   category,
   locale,
+  author,
+  audioUrl,
+  audioTitle,
   onBack,
 }: ArticleViewProps) {
   const t = useTranslations("post");
+  const authorName = author?.name || "Aliento";
 
   return (
     <article className="mx-auto max-w-3xl">
-      <header className="space-y-3 border-b border-line pb-6">
+      <header className="space-y-4 border-b border-line pb-6">
         <p className="font-ui text-xs uppercase tracking-widest text-terracotta">
           {category}
         </p>
         <h1 className="font-display text-4xl sm:text-5xl">{title}</h1>
-        <p className="font-ui text-sm text-muted">
-          {date && `${t("published", { date })} · `}
-          {t("readingTime", { minutes })}
-        </p>
+
+        {/* Metadatos con autor, avatar, fecha y lectura */}
+        <div className="flex flex-wrap items-center gap-3 font-ui text-sm text-muted pt-1">
+          {/* Autor */}
+          <div className="flex items-center gap-2">
+            {author?.avatarUrl ? (
+              <img
+                src={author.avatarUrl}
+                alt={authorName}
+                className="h-6 w-6 rounded-full object-cover border border-line"
+              />
+            ) : (
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-olive/15 text-olive text-xs font-bold">
+                {authorName.charAt(0).toUpperCase()}
+              </span>
+            )}
+            <span className="font-medium text-ink">{t("by", { author: authorName })}</span>
+          </div>
+
+          <span className="text-line select-none">•</span>
+
+          {date && (
+            <>
+              <span>{t("published", { date })}</span>
+              <span className="text-line select-none">•</span>
+            </>
+          )}
+
+          <span>{t("readingTime", { minutes })}</span>
+        </div>
       </header>
+
+      {/* Reproductor de Audio si el artículo cuenta con audio */}
+      {audioUrl && (
+        <AudioPlayer src={audioUrl} title={audioTitle} />
+      )}
 
       <div
         className="prose prose-lg mt-8 max-w-none font-reading leading-relaxed prose-headings:font-display prose-a:text-olive"
         dangerouslySetInnerHTML={{ __html: stripEditorPlaceholders(html) }}
       />
 
-      <footer className="mt-12 border-t border-line pt-6">
+      {/* Tarjeta del Autor al pie del artículo */}
+      {author && (
+        <AuthorBioCard author={author} locale={locale} />
+      )}
+
+      <footer className="mt-8 border-t border-line pt-6">
         {onBack ? (
           <button
             type="button"

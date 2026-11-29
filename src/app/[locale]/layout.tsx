@@ -6,6 +6,7 @@ import { fraunces, inter, sourceSerif } from "@/fonts";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteHeader } from "@/components/site-header";
 import { NewsletterFooter } from "@/components/newsletter-footer";
+import { SocialLinks } from "@/components/social-links";
 import { isLocale, locales } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { fetchSiteBranding } from "@/lib/branding";
@@ -28,7 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
           shortcut: branding.faviconUrl,
           apple: branding.faviconUrl,
         }
-      : undefined,
+      : {
+          icon: [
+            { url: "/favicon.ico" },
+            { url: "/favicon.svg", type: "image/svg+xml" },
+          ],
+          apple: "/icon.png",
+        },
   };
 }
 
@@ -62,8 +69,13 @@ export default async function LocaleLayout({
             <main className="mx-auto max-w-5xl px-5 py-10">{children}</main>
             <NewsletterFooter locale={locale} />
             <footer className="border-t border-line py-8 text-center font-ui text-sm text-muted">
-              © {new Date().getFullYear()} Aliento —{" "}
-              {(messages.brand as { tagline: string }).tagline}
+              <div className="mx-auto max-w-5xl px-5 flex flex-col items-center justify-center gap-4">
+                <SocialLinks socials={branding.socials} className="flex items-center justify-center gap-2" />
+                <p>
+                  © {new Date().getFullYear()} Aliento —{" "}
+                  {(messages.brand as { tagline: string }).tagline}
+                </p>
+              </div>
             </footer>
           </NextIntlClientProvider>
         </ThemeProvider>

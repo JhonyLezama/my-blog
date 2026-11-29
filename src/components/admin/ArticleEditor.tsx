@@ -49,6 +49,8 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
   const [translations, setTranslations] = useState(initial.translations);
   const [categoryId, setCategoryId] = useState(initial.categoryId ?? "");
   const [featured, setFeatured] = useState(Boolean(initial.featured));
+  const [audioPath, setAudioPath] = useState(initial.audioPath ?? "");
+  const [audioTitle, setAudioTitle] = useState(initial.audioTitle ?? "");
   const [scheduledFor, setScheduledFor] = useState(initial.scheduledFor ?? "");
   const [articleId, setArticleId] = useState(initial.id ?? "");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">(
@@ -137,6 +139,8 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
         id: articleId || undefined,
         categoryId: categoryId || null,
         featured,
+        audioPath: audioPath.trim() || null,
+        audioTitle: audioTitle.trim() || null,
         status,
         scheduledFor:
           status === "scheduled" && scheduledFor
@@ -162,7 +166,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
         }),
       };
     },
-    [articleId, categoryId, featured, scheduledFor]
+    [articleId, categoryId, featured, audioPath, audioTitle, scheduledFor]
   );
 
   const commit = useCallback(
@@ -350,6 +354,8 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
           (activeLocale === "en" ? category?.name_en : category?.name_es) ?? "",
         locale: activeLocale,
         scheduledFor,
+        audioUrl: audioPath.trim() || null,
+        audioTitle: audioTitle.trim() || null,
       })
     );
     setPreviewOpen(true);
@@ -495,6 +501,34 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
             className="h-4 w-4 accent-olive"
           />
         </label>
+
+        {/* Audio del artículo */}
+        <div className="sm:col-span-2 space-y-3 rounded-lg border border-line bg-surface p-4">
+          <div>
+            <span className="block font-ui text-sm font-medium text-ink">
+              Audio del artículo / Reflexión (Opcional)
+            </span>
+            <span className="block font-ui text-xs text-muted">
+              Ingresa la URL del archivo de audio (.mp3 o podcast) para incluir un reproductor en el artículo.
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              type="text"
+              placeholder="Título del audio (ej. Reflexión en audio)"
+              className={inputClass}
+              value={audioTitle}
+              onChange={(e) => setAudioTitle(e.target.value)}
+            />
+            <input
+              type="url"
+              placeholder="URL del audio (https://... .mp3)"
+              className={inputClass}
+              value={audioPath}
+              onChange={(e) => setAudioPath(e.target.value)}
+            />
+          </div>
+        </div>
       </div>
 
       <div className="rounded-xl border border-line bg-surface">
