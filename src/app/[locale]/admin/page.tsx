@@ -73,9 +73,18 @@ function AdminContent({
   const tSubs = useTranslations("adminSubscribers");
   const tVerse = useTranslations("adminVerse");
   const tBranding = useTranslations("adminBranding");
+  const tAccess = useTranslations("access");
 
   return (
     <section className="space-y-8">
+      {role !== "admin" && (
+        <div
+          role="alert"
+          className="rounded-xl border border-terracotta/40 bg-terracotta/10 px-4 py-3 font-ui text-sm text-ink"
+        >
+          {tAccess("readerBanner", { role })}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="font-ui text-sm uppercase tracking-widest text-terracotta">Panel</p>

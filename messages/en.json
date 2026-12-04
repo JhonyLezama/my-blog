@@ -11,6 +11,12 @@
                 "signIn":  "Sign in",
                 "signOut":  "Sign out"
             },
+    "access":  {
+                   "unauthorizedTitle":  "Administrator access required",
+                   "unauthorizedMessage":  "You do not have permission to open that section. Your account needs an admin role.",
+                   "readerBanner":  "Your account has the «{role}» role. Only administrators can open management sections.",
+                   "close":  "Close notice"
+               },
     "home":  {
                  "eyebrow":  "Personal blog",
                  "greetingMorning":  "Good morning",

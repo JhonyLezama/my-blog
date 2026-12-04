@@ -11,6 +11,12 @@
                 "signIn":  "Entrar",
                 "signOut":  "Cerrar sesión"
             },
+    "access":  {
+                   "unauthorizedTitle":  "Sin permisos de administrador",
+                   "unauthorizedMessage":  "No tienes acceso para ingresar a esa sección. Tu cuenta necesita rol de administrador.",
+                   "readerBanner":  "Tu cuenta tiene rol «{role}». Solo los administradores pueden abrir las secciones de gestión.",
+                   "close":  "Cerrar aviso"
+               },
     "home":  {
                  "eyebrow":  "Blog personal",
                  "greetingMorning":  "Buenos días",

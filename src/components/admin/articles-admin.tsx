@@ -188,21 +188,70 @@ export function ArticlesAdmin({ locale, rows }: ArticlesAdminProps) {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div className="flex shrink-0 items-center gap-2">
                   <Link
                     href={`/admin/articles/${row.id}`}
-                    className="font-ui text-sm text-olive hover:underline"
+                    title={t("edit")}
+                    aria-label={t("edit")}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-olive transition-colors hover:border-olive hover:bg-olive/10 sm:h-9 sm:w-9"
                   >
-                    {t("edit")} →
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
                   </Link>
 
                   <button
                     type="button"
                     disabled={isRowDeleting}
                     onClick={() => handleDelete(row)}
-                    className="font-ui text-sm text-terracotta hover:underline disabled:opacity-50"
+                    title={isRowDeleting ? t("deleting") : t("delete")}
+                    aria-label={isRowDeleting ? t("deleting") : t("delete")}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-terracotta transition-colors hover:border-terracotta hover:bg-terracotta/10 disabled:opacity-50 sm:h-9 sm:w-9"
                   >
-                    {isRowDeleting ? t("deleting") : t("delete")}
+                    {isRowDeleting ? (
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      >
+                        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                      </svg>
+                    ) : (
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4"
+                        aria-hidden="true"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                        <line x1="10" x2="10" y1="11" y2="17" />
+                        <line x1="14" x2="14" y1="11" y2="17" />
+                      </svg>
+                    )}
                   </button>
                 </div>
               </li>

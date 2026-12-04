@@ -21,7 +21,7 @@ export async function requireAdminPage(locale: string): Promise<SupabaseClient> 
     .select("role")
     .eq("id", user.id)
     .maybeSingle();
-  if (profile?.role !== "admin") redirect(`/${locale}`);
+  if (profile?.role !== "admin") redirect(`/${locale}?error=unauthorized`);
 
   return supabase;
 }

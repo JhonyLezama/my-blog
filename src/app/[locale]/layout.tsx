@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
@@ -7,6 +8,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { SiteHeader } from "@/components/site-header";
 import { NewsletterFooter } from "@/components/newsletter-footer";
 import { SocialLinks } from "@/components/social-links";
+import { AccessToast } from "@/components/access-toast";
 import { isLocale, locales } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { fetchSiteBranding } from "@/lib/branding";
@@ -67,6 +69,9 @@ export default async function LocaleLayout({
           <NextIntlClientProvider messages={messages}>
             <SiteHeader logoUrl={branding.logoUrl} />
             <main className="mx-auto max-w-5xl px-5 py-10">{children}</main>
+            <Suspense fallback={null}>
+              <AccessToast />
+            </Suspense>
             <NewsletterFooter locale={locale} />
             <footer className="border-t border-line py-8 text-center font-ui text-sm text-muted">
               <div className="mx-auto max-w-5xl px-5 flex flex-col items-center justify-center gap-4">
