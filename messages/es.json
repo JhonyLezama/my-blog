@@ -151,7 +151,18 @@
                           "titleMin":  "El título debe tener al menos 3 caracteres.",
                           "scheduleRequired":  "Elige la fecha de publicación antes de programar.",
                           "featured":  "Destacar en portada",
-                          "featuredHint":  "Se mostrará como artículo principal en la parte superior del inicio."
+                          "featuredHint":  "Se mostrará como artículo principal en la parte superior del inicio.",
+                          "tabContent":  "Contenido",
+                          "tabSeo":  "SEO y detalles",
+                          "tabMedia":  "Audio y portada",
+                          "insertBlock":  "Insertar bloque",
+                          "mediaMenu":  "Multimedia",
+                          "moreActions":  "Más acciones",
+                          "audioSectionTitle":  "Audio del artículo / Reflexión (Opcional)",
+                          "audioSectionHint":  "Ingresa la URL del archivo de audio (.mp3 o podcast) para incluir un reproductor en el artículo.",
+                          "audioTitlePlaceholder":  "Título del audio (ej. Reflexión en audio)",
+                          "audioUrlPlaceholder":  "URL del audio (https://... .mp3)",
+                          "clearDate":  "Limpiar"
                       },
     "comments":  {
                      "title":  "Comentarios",

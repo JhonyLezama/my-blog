@@ -73,6 +73,28 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const [activeTab, setActiveTab] = useState<"content" | "seo" | "media">("content");
+  const [openMenu, setOpenMenu] = useState<"insert" | "media" | "actions" | null>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest("[data-dropdown]")) {
+        setOpenMenu(null);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenu(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenu]);
+
   const handleDeleteArticle = async () => {
     if (!articleId) return;
     setIsDeleting(true);
@@ -245,7 +267,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
     }, 2000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [translations, categoryId, featured, scheduledFor]);
+  }, [translations, categoryId, featured, audioPath, audioTitle, scheduledFor]);
 
   function updateTranslation(field: keyof EditorTranslation, value: string) {
     setTranslations((current) => ({
@@ -362,6 +384,15 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
   }
 
   const active = translations[activeLocale];
+  const hasSeoErrors = Boolean(
+    fieldErrors[`${activeLocale}.slug`] ||
+      fieldErrors[`${activeLocale}.excerpt`] ||
+      fieldErrors[`${activeLocale}.seoTitle`] ||
+      fieldErrors[`${activeLocale}.seoDescription`]
+  );
+  const hasContentErrors = Boolean(
+    fieldErrors[`${activeLocale}.title`] || fieldErrors[`${activeLocale}.contentHtml`]
+  );
 
   function FieldError({ name }: { name: string }) {
     const message = fieldErrors[name];
@@ -370,9 +401,29 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
     ) : null;
   }
 
+  function ChevronIcon({ open }: { open: boolean }) {
+    return (
+      <svg
+        viewBox="0 0 20 20"
+        fill="currentColor"
+        className={`h-4 w-4 text-muted transition-transform ${
+          open ? "rotate-180" : ""
+        }`}
+        aria-hidden="true"
+      >
+        <path
+          fillRule="evenodd"
+          d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+          clipRule="evenodd"
+        />
+      </svg>
+    );
+  }
+
   return (
-    <section className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <section className="space-y-5 sm:space-y-6">
+      {/* Cabecera */}
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link
             href="/admin/articles"
@@ -380,217 +431,465 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
           >
             ← {t("back")}
           </Link>
-          <h1 className="font-display text-3xl">
-            {articleId ? t("edit") : t("new")}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-2xl sm:text-3xl">
+              {articleId ? t("edit") : t("new")}
+            </h1>
+            {initial.status && (
+              <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-ui text-[11px] uppercase tracking-wider text-muted">
+                {t.has(initial.status) ? t(initial.status) : initial.status}
+              </span>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-3 font-ui text-xs text-muted">
-          {saveState === "saving" && <span>{t("saving")}</span>}
-          {saveState === "saved" && <span className="text-olive">{t("saved")}</span>}
-          {saveState === "error" && <span className="text-terracotta">{saveError}</span>}
+        <div className="flex items-center gap-2 font-ui text-xs">
+          {saveState === "saving" && (
+            <span className="rounded-full border border-line bg-surface px-3 py-1 text-muted">
+              {t("saving")}
+            </span>
+          )}
+          {saveState === "saved" && (
+            <span className="rounded-full border border-olive/30 bg-olive/10 px-3 py-1 text-olive">
+              ✓ {t("saved")}
+            </span>
+          )}
+          {saveState === "error" && (
+            <span className="rounded-full border border-terracotta/30 bg-terracotta/10 px-3 py-1 text-terracotta">
+              {saveError}
+            </span>
+          )}
         </div>
       </header>
 
-      <div className="flex flex-wrap gap-2">
-        {(["es", "en"] as const).map((locale) => (
-          <button
-            key={locale}
-            type="button"
-            onClick={() => {
-              capture();
-              setActiveLocale(locale);
-            }}
-            className={`rounded-full px-4 py-1.5 font-ui text-sm ${
-              activeLocale === locale
-                ? "bg-olive text-white"
-                : "border border-line bg-surface text-muted"
-            }`}
-          >
-            {locale.toUpperCase()}
-          </button>
-        ))}
+      {/* Barra superior de pestañas: Idioma + Secciones */}
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-2 sm:flex-row sm:items-center sm:justify-between">
+        {/* Tabs de idioma */}
+        <div
+          className="grid grid-cols-2 gap-1 rounded-lg bg-background/60 p-1 sm:inline-flex"
+          role="tablist"
+          aria-label="Idioma"
+        >
+          {(["es", "en"] as const).map((locale) => {
+            const isActive = activeLocale === locale;
+            const hasTitle = translations[locale].title.trim().length > 0;
+            return (
+              <button
+                key={locale}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => {
+                  capture();
+                  setActiveLocale(locale);
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-1.5 font-ui text-xs font-medium transition-colors sm:text-sm ${
+                  isActive
+                    ? "bg-olive text-white shadow-sm"
+                    : "text-muted hover:text-ink"
+                }`}
+              >
+                <span>{locale.toUpperCase()}</span>
+                {hasTitle && (
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isActive ? "bg-white/80" : "bg-olive"
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tabs de sección */}
+        <div
+          className="grid grid-cols-3 gap-1 rounded-lg bg-background/60 p-1 sm:inline-flex"
+          role="tablist"
+          aria-label="Secciones del editor"
+        >
+          {(
+            [
+              { id: "content", label: t("tabContent"), hasError: hasContentErrors },
+              { id: "seo", label: t("tabSeo"), hasError: hasSeoErrors },
+              { id: "media", label: t("tabMedia"), hasError: false },
+            ] as const
+          ).map((tab) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 font-ui text-xs font-medium transition-colors sm:px-3.5 sm:text-sm ${
+                  isSelected
+                    ? "bg-surface text-ink shadow-sm ring-1 ring-line"
+                    : "text-muted hover:text-ink"
+                }`}
+              >
+                <span className="truncate">{tab.label}</span>
+                {tab.hasError && (
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-terracotta" />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="space-y-1">
-          <span className="font-ui text-xs uppercase tracking-widest text-muted">
-            {t("titleLabel")} *
-          </span>
-          <input
-            className={inputClass}
-            value={active.title}
-            onChange={(event) => updateTranslation("title", event.target.value)}
-          />
-          <FieldError name={`${activeLocale}.title`} />
-        </label>
-        <label className="space-y-1">
-          <span className="font-ui text-xs uppercase tracking-widest text-muted">
-            {t("slug")} <span className="normal-case">({t("optional")})</span>
-          </span>
-          <input
-            className={inputClass}
-            value={active.slug}
-            onChange={(event) => updateTranslation("slug", event.target.value)}
-          />
-          <FieldError name={`${activeLocale}.slug`} />
-        </label>
-        <label className="space-y-1">
-          <span className="font-ui text-xs uppercase tracking-widest text-muted">
-            {t("excerpt")} <span className="normal-case">({t("optional")})</span>
-          </span>
-          <textarea
-            className={inputClass}
-            rows={3}
-            value={active.excerpt}
-            onChange={(event) => updateTranslation("excerpt", event.target.value)}
-          />
-          <FieldError name={`${activeLocale}.excerpt`} />
-        </label>
-        <label className="space-y-1">
-          <span className="font-ui text-xs uppercase tracking-widest text-muted">
-            {t("category")} <span className="normal-case">({t("optional")})</span>
-          </span>
-          <select
-            className={inputClass}
-            value={categoryId}
-            onChange={(event) => setCategoryId(event.target.value)}
-          >
-            <option value="">{t("none")}</option>
-            {initial.categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name_es}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="space-y-1">
-          <span className="font-ui text-xs uppercase tracking-widest text-muted">
-            {t("seoTitle")} <span className="normal-case">({t("optional")})</span>
-          </span>
-          <input
-            className={inputClass}
-            value={active.seoTitle}
-            onChange={(event) => updateTranslation("seoTitle", event.target.value)}
-          />
-          <FieldError name={`${activeLocale}.seoTitle`} />
-        </label>
-        <label className="space-y-1">
-          <span className="font-ui text-xs uppercase tracking-widest text-muted">
-            {t("seoDescription")} <span className="normal-case">({t("optional")})</span>
-          </span>
-          <input
-            className={inputClass}
-            value={active.seoDescription}
-            onChange={(event) => updateTranslation("seoDescription", event.target.value)}
-          />
-          <FieldError name={`${activeLocale}.seoDescription`} />
-        </label>
-        <label className="sm:col-span-2 flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-olive">
-          <div>
-            <span className="block font-ui text-sm font-medium text-ink">
-              {t("featured")}
+      {/* TAB 1: Contenido (Título, Categoría en spans selectivos y Editor) */}
+      <div className={activeTab === "content" ? "space-y-5" : "hidden"}>
+        <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
+          <label className="space-y-1.5">
+            <span className="block font-ui text-xs uppercase tracking-widest text-muted">
+              {t("titleLabel")} *
             </span>
-            <span className="block font-ui text-xs text-muted">
-              {t("featuredHint")}
-            </span>
-          </div>
-          <input
-            type="checkbox"
-            checked={featured}
-            onChange={(event) => setFeatured(event.target.checked)}
-            className="h-4 w-4 accent-olive"
-          />
-        </label>
+            <input
+              className={`${inputClass} text-base font-medium`}
+              value={active.title}
+              onChange={(event) => updateTranslation("title", event.target.value)}
+            />
+            <FieldError name={`${activeLocale}.title`} />
+          </label>
 
-        {/* Audio del artículo */}
-        <div className="sm:col-span-2 space-y-3 rounded-lg border border-line bg-surface p-4">
-          <div>
-            <span className="block font-ui text-sm font-medium text-ink">
-              Audio del artículo / Reflexión (Opcional)
+          {/* Categoría con spans selectivos */}
+          <div className="space-y-2">
+            <span className="block font-ui text-xs uppercase tracking-widest text-muted">
+              {t("category")} <span className="normal-case">({t("optional")})</span>
             </span>
-            <span className="block font-ui text-xs text-muted">
-              Ingresa la URL del archivo de audio (.mp3 o podcast) para incluir un reproductor en el artículo.
-            </span>
+            <div
+              className="flex flex-wrap gap-2"
+              role="radiogroup"
+              aria-label={t("category")}
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={categoryId === ""}
+                onClick={() => setCategoryId("")}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-ui text-xs transition-colors sm:text-sm ${
+                  categoryId === ""
+                    ? "border-olive bg-olive text-white shadow-sm"
+                    : "border-line bg-background/50 text-muted hover:border-olive hover:text-ink"
+                }`}
+              >
+                <span>{t("none")}</span>
+              </button>
+              {initial.categories.map((category) => {
+                const selected = categoryId === category.id;
+                const label =
+                  activeLocale === "en" ? category.name_en : category.name_es;
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setCategoryId(selected ? "" : category.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-ui text-xs transition-colors sm:text-sm ${
+                      selected
+                        ? "border-olive bg-olive text-white shadow-sm"
+                        : "border-line bg-background/50 text-muted hover:border-olive hover:text-ink"
+                    }`}
+                  >
+                    {selected && (
+                      <svg
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    )}
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input
-              type="text"
-              placeholder="Título del audio (ej. Reflexión en audio)"
-              className={inputClass}
-              value={audioTitle}
-              onChange={(e) => setAudioTitle(e.target.value)}
-            />
-            <input
-              type="url"
-              placeholder="URL del audio (https://... .mp3)"
-              className={inputClass}
-              value={audioPath}
-              onChange={(e) => setAudioPath(e.target.value)}
-            />
+        </div>
+
+        {/* Editor de bloques */}
+        <div className="rounded-xl border border-line bg-surface">
+          {/* Toolbar en móvil (menús desplegables en grid) */}
+          <div className="grid grid-cols-2 gap-2 border-b border-line p-3 sm:hidden">
+            <div className="relative" data-dropdown>
+              <button
+                type="button"
+                aria-expanded={openMenu === "insert"}
+                aria-haspopup="menu"
+                onClick={() =>
+                  setOpenMenu((prev) => (prev === "insert" ? null : "insert"))
+                }
+                className="flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-background/60 px-3 py-2 font-ui text-xs font-medium text-ink"
+              >
+                <span>+ {t("insertBlock")}</span>
+                <ChevronIcon open={openMenu === "insert"} />
+              </button>
+              {openMenu === "insert" && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full z-20 mt-1.5 w-48 space-y-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg"
+                >
+                  {(
+                    [
+                      { type: "verse", label: `+ ${t("addVerse")}` },
+                      { type: "health", label: `+ ${t("addHealth")}` },
+                      { type: "video", label: `+ ${t("addVideo")}` },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.type}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        addCustomBlock(item.type);
+                        setOpenMenu(null);
+                      }}
+                      className="flex w-full items-center rounded-lg px-3 py-2 text-left font-ui text-xs text-ink hover:bg-olive/10 hover:text-olive"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="relative" data-dropdown>
+              <button
+                type="button"
+                aria-expanded={openMenu === "media"}
+                aria-haspopup="menu"
+                onClick={() =>
+                  setOpenMenu((prev) => (prev === "media" ? null : "media"))
+                }
+                className="flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-background/60 px-3 py-2 font-ui text-xs font-medium text-ink"
+              >
+                <span>{t("mediaMenu")}</span>
+                <ChevronIcon open={openMenu === "media"} />
+              </button>
+              {openMenu === "media" && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-20 mt-1.5 w-48 space-y-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      void openMedia();
+                    }}
+                    className="flex w-full items-center rounded-lg px-3 py-2 text-left font-ui text-xs text-ink hover:bg-olive/10 hover:text-olive"
+                  >
+                    {t("library")}
+                  </button>
+                  <label className="flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left font-ui text-xs text-ink hover:bg-olive/10 hover:text-olive">
+                    <span>{uploading ? "…" : t("upload")}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      className="hidden"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        setOpenMenu(null);
+                        if (file) void uploadImage(file);
+                      }}
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Toolbar en escritorio */}
+          <div className="hidden flex-wrap items-center gap-2 border-b border-line p-3 sm:flex">
+            <button
+              type="button"
+              onClick={() => addCustomBlock("verse")}
+              className="rounded-full border border-line px-3 py-1 font-ui text-xs transition-colors hover:border-olive hover:text-olive"
+            >
+              + {t("addVerse")}
+            </button>
+            <button
+              type="button"
+              onClick={() => addCustomBlock("health")}
+              className="rounded-full border border-line px-3 py-1 font-ui text-xs transition-colors hover:border-olive hover:text-olive"
+            >
+              + {t("addHealth")}
+            </button>
+            <button
+              type="button"
+              onClick={() => addCustomBlock("video")}
+              className="rounded-full border border-line px-3 py-1 font-ui text-xs transition-colors hover:border-olive hover:text-olive"
+            >
+              + {t("addVideo")}
+            </button>
+            <div className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => void openMedia()}
+              className="rounded-full border border-line px-3 py-1 font-ui text-xs transition-colors hover:border-olive hover:text-olive"
+            >
+              {t("library")}
+            </button>
+            <label className="cursor-pointer rounded-full border border-line px-3 py-1 font-ui text-xs transition-colors hover:border-olive hover:text-olive">
+              {uploading ? "…" : t("upload")}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void uploadImage(file);
+                }}
+              />
+            </label>
+          </div>
+
+          {mediaError && (
+            <p className="px-3 py-2 font-ui text-xs text-terracotta">{mediaError}</p>
+          )}
+          <div className="min-h-[320px] p-2 sm:min-h-[380px] sm:p-4 [&_.bn-editor]:min-h-[280px]">
+            <BlockNoteView editor={editor} theme="light" onChange={capture} />
+          </div>
+          <div className="px-4 pb-3">
+            <FieldError name={`${activeLocale}.contentHtml`} />
           </div>
         </div>
       </div>
 
-      <div className="rounded-xl border border-line bg-surface">
-        <div className="flex flex-wrap gap-2 border-b border-line p-3">
-          <button
-            type="button"
-            onClick={() => addCustomBlock("verse")}
-            className="rounded-full border border-line px-3 py-1 font-ui text-xs hover:border-olive"
-          >
-            + {t("addVerse")}
-          </button>
-          <button
-            type="button"
-            onClick={() => addCustomBlock("health")}
-            className="rounded-full border border-line px-3 py-1 font-ui text-xs hover:border-olive"
-          >
-            + {t("addHealth")}
-          </button>
-          <button
-            type="button"
-            onClick={() => addCustomBlock("video")}
-            className="rounded-full border border-line px-3 py-1 font-ui text-xs hover:border-olive"
-          >
-            + {t("addVideo")}
-          </button>
-          <button
-            type="button"
-            onClick={() => void openMedia()}
-            className="rounded-full border border-line px-3 py-1 font-ui text-xs hover:border-olive"
-          >
-            {t("library")}
-          </button>
-          <label className="cursor-pointer rounded-full border border-line px-3 py-1 font-ui text-xs hover:border-olive">
-            {uploading ? "…" : t("upload")}
+      {/* TAB 2: SEO y detalles */}
+      {activeTab === "seo" && (
+        <div className="grid grid-cols-1 gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2 sm:p-5">
+          <label className="space-y-1.5">
+            <span className="block font-ui text-xs uppercase tracking-widest text-muted">
+              {t("slug")} <span className="normal-case">({t("optional")})</span>
+            </span>
             <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void uploadImage(file);
-              }}
+              className={inputClass}
+              value={active.slug}
+              onChange={(event) => updateTranslation("slug", event.target.value)}
             />
+            <FieldError name={`${activeLocale}.slug`} />
+          </label>
+          <label className="space-y-1.5">
+            <span className="block font-ui text-xs uppercase tracking-widest text-muted">
+              {t("seoTitle")} <span className="normal-case">({t("optional")})</span>
+            </span>
+            <input
+              className={inputClass}
+              value={active.seoTitle}
+              onChange={(event) => updateTranslation("seoTitle", event.target.value)}
+            />
+            <FieldError name={`${activeLocale}.seoTitle`} />
+          </label>
+          <label className="space-y-1.5 sm:col-span-2">
+            <span className="block font-ui text-xs uppercase tracking-widest text-muted">
+              {t("excerpt")} <span className="normal-case">({t("optional")})</span>
+            </span>
+            <textarea
+              className={inputClass}
+              rows={3}
+              value={active.excerpt}
+              onChange={(event) => updateTranslation("excerpt", event.target.value)}
+            />
+            <FieldError name={`${activeLocale}.excerpt`} />
+          </label>
+          <label className="space-y-1.5 sm:col-span-2">
+            <span className="block font-ui text-xs uppercase tracking-widest text-muted">
+              {t("seoDescription")} <span className="normal-case">({t("optional")})</span>
+            </span>
+            <textarea
+              className={inputClass}
+              rows={2}
+              value={active.seoDescription}
+              onChange={(event) =>
+                updateTranslation("seoDescription", event.target.value)
+              }
+            />
+            <FieldError name={`${activeLocale}.seoDescription`} />
           </label>
         </div>
-        {mediaError && (
-          <p className="px-3 py-2 font-ui text-xs text-terracotta">{mediaError}</p>
-        )}
-        <div className="min-h-[360px] p-4 [&_.bn-editor]:min-h-[300px]">
-          <BlockNoteView editor={editor} theme="light" onChange={capture} />
-        </div>
-        <div className="px-4 pb-3">
-          <FieldError name={`${activeLocale}.contentHtml`} />
-        </div>
-      </div>
+      )}
 
-      <div className="sticky bottom-4 z-10 flex flex-wrap items-end justify-between gap-4 rounded-xl border border-line bg-surface/95 p-5 shadow-lg backdrop-blur-sm">
-        <label className="space-y-1">
-          <span className="block font-ui text-xs uppercase tracking-widest text-muted">
-            {t("scheduleDate")}
-          </span>
+      {/* TAB 3: Audio y portada */}
+      {activeTab === "media" && (
+        <div className="grid grid-cols-1 gap-4">
+          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-olive sm:p-5">
+            <div>
+              <span className="block font-ui text-sm font-medium text-ink">
+                {t("featured")}
+              </span>
+              <span className="block font-ui text-xs text-muted">
+                {t("featuredHint")}
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={featured}
+              onChange={(event) => setFeatured(event.target.checked)}
+              className="h-5 w-5 shrink-0 accent-olive"
+            />
+          </label>
+
+          <div className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
+            <div>
+              <span className="block font-ui text-sm font-medium text-ink">
+                {t("audioSectionTitle")}
+              </span>
+              <span className="block font-ui text-xs text-muted">
+                {t("audioSectionHint")}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                placeholder={t("audioTitlePlaceholder")}
+                className={inputClass}
+                value={audioTitle}
+                onChange={(e) => setAudioTitle(e.target.value)}
+              />
+              <input
+                type="url"
+                placeholder={t("audioUrlPlaceholder")}
+                className={inputClass}
+                value={audioPath}
+                onChange={(e) => setAudioPath(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tarjeta de publicación y acciones (estática, adaptable en móvil) */}
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-line bg-surface p-4 sm:p-5 lg:grid-cols-[minmax(240px,300px)_1fr] lg:items-end">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="article-schedule-date"
+              className="block font-ui text-xs uppercase tracking-widest text-muted"
+            >
+              {t("scheduleDate")}
+            </label>
+            {scheduledFor && (
+              <button
+                type="button"
+                onClick={() => setScheduledFor("")}
+                className="font-ui text-xs text-muted underline-offset-2 hover:text-terracotta hover:underline"
+              >
+                {t("clearDate")}
+              </button>
+            )}
+          </div>
           <input
+            id="article-schedule-date"
             type="datetime-local"
             className={inputClass}
             value={
@@ -603,59 +902,97 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
             }
           />
           <FieldError name="scheduledFor" />
-        </label>
-        <div className="flex flex-wrap gap-2">
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
           <button
             type="button"
             onClick={openPreview}
-            className="rounded-full border border-line px-4 py-2 font-ui text-sm hover:border-olive"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-line px-4 py-2 font-ui text-xs font-medium transition-colors hover:border-olive sm:text-sm"
           >
             {t("preview")}
           </button>
+
           <button
             type="button"
             onClick={() => void commit("draft")}
-            className="rounded-full border border-line px-4 py-2 font-ui text-sm hover:border-olive"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-line px-4 py-2 font-ui text-xs font-medium transition-colors hover:border-olive sm:text-sm"
           >
             {t("save")}
           </button>
+
           <button
             type="button"
             onClick={() => void commit("scheduled")}
-            className="rounded-full border border-olive px-4 py-2 font-ui text-sm text-olive hover:bg-olive/10"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-olive px-4 py-2 font-ui text-xs font-medium text-olive transition-colors hover:bg-olive/10 sm:text-sm"
           >
             {t("schedule")}
           </button>
+
           <button
             type="button"
             onClick={() => void commit("published")}
-            className="rounded-full bg-olive px-4 py-2 font-ui text-sm text-white hover:opacity-90"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-olive px-5 py-2 font-ui text-xs font-medium text-white transition-opacity hover:opacity-90 sm:text-sm"
           >
             {t("publish")}
           </button>
-          <button
-            type="button"
-            onClick={() => void commit("archived")}
-            className="rounded-full border border-line px-4 py-2 font-ui text-sm text-muted hover:border-terracotta"
-          >
-            {t("archive")}
-          </button>
-          {articleId && (
+
+          {/* Menú desplegable para acciones secundarias (Archivar / Eliminar) */}
+          <div className="relative col-span-2 sm:col-span-1" data-dropdown>
             <button
               type="button"
-              onClick={() => setConfirmDeleteOpen(true)}
-              disabled={isDeleting || saveState === "saving"}
-              className="rounded-full border border-terracotta/40 px-4 py-2 font-ui text-sm text-terracotta hover:bg-terracotta/10 disabled:opacity-50"
+              aria-expanded={openMenu === "actions"}
+              aria-haspopup="menu"
+              onClick={() =>
+                setOpenMenu((prev) => (prev === "actions" ? null : "actions"))
+              }
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-line px-4 py-2 font-ui text-xs font-medium text-muted transition-colors hover:border-olive hover:text-ink sm:w-auto sm:text-sm"
             >
-              {isDeleting ? t("deleting") : t("delete")}
+              <span>{t("moreActions")}</span>
+              <ChevronIcon open={openMenu === "actions"} />
             </button>
-          )}
+
+            {openMenu === "actions" && (
+              <div
+                role="menu"
+                className="absolute bottom-full right-0 z-20 mb-2 w-full min-w-[180px] space-y-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg sm:w-48"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    void commit("archived");
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left font-ui text-xs text-muted transition-colors hover:bg-background hover:text-ink sm:text-sm"
+                >
+                  {t("archive")}
+                </button>
+                {articleId && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      setConfirmDeleteOpen(true);
+                    }}
+                    disabled={isDeleting || saveState === "saving"}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left font-ui text-xs text-terracotta transition-colors hover:bg-terracotta/10 disabled:opacity-50 sm:text-sm"
+                  >
+                    {isDeleting ? t("deleting") : t("delete")}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <Link href="/admin/articles" className="font-ui text-sm text-olive hover:underline">
-        ← {t("back")}
-      </Link>
+      <div>
+        <Link href="/admin/articles" className="font-ui text-sm text-olive hover:underline">
+          ← {t("back")}
+        </Link>
+      </div>
 
       {mediaOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4">

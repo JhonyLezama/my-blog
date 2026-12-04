@@ -151,7 +151,18 @@
                           "titleMin":  "The title must be at least 3 characters long.",
                           "scheduleRequired":  "Choose a publish date before scheduling.",
                           "featured":  "Feature on home",
-                          "featuredHint":  "Shown as the main hero article at the top of the home page."
+                          "featuredHint":  "Shown as the main hero article at the top of the home page.",
+                          "tabContent":  "Content",
+                          "tabSeo":  "SEO & details",
+                          "tabMedia":  "Audio & featured",
+                          "insertBlock":  "Insert block",
+                          "mediaMenu":  "Media",
+                          "moreActions":  "More actions",
+                          "audioSectionTitle":  "Article audio / Reflection (Optional)",
+                          "audioSectionHint":  "Enter the audio file URL (.mp3 or podcast) to include a player in the article.",
+                          "audioTitlePlaceholder":  "Audio title (e.g. Audio reflection)",
+                          "audioUrlPlaceholder":  "Audio URL (https://... .mp3)",
+                          "clearDate":  "Clear"
                       },
     "comments":  {
                      "title":  "Comments",
