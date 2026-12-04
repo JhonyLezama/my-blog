@@ -52,3 +52,13 @@ export function publicBaseUrl(origin: string, headers: Headers): string {
 
   return `${protocol}://${host}`;
 }
+
+/**
+ * Usa autenticación de Google OAuth únicamente cuando la app corre en Vercel
+ * (producción); en local habilita acceso con correo y contraseña de Supabase.
+ */
+export function shouldUseGoogleAuth(
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  return env.VERCEL === "1";
+}

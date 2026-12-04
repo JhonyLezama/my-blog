@@ -4,6 +4,7 @@ import {
   buildAuthErrorUrl,
   normalizeNext,
   publicBaseUrl,
+  shouldUseGoogleAuth,
 } from "./auth-urls";
 
 describe("normalizeNext", () => {
@@ -87,5 +88,17 @@ describe("publicBaseUrl", () => {
         })
       )
     ).toBe("https://aliento.example");
+  });
+});
+
+describe("shouldUseGoogleAuth", () => {
+  it("desactiva Google OAuth en entorno local", () => {
+    expect(shouldUseGoogleAuth({})).toBe(false);
+    expect(shouldUseGoogleAuth({ NODE_ENV: "development" })).toBe(false);
+    expect(shouldUseGoogleAuth({ NODE_ENV: "production" })).toBe(false);
+  });
+
+  it("activa Google OAuth únicamente cuando corre en Vercel", () => {
+    expect(shouldUseGoogleAuth({ VERCEL: "1" })).toBe(true);
   });
 });
