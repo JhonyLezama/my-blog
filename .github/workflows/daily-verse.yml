@@ -1,0 +1,29 @@
+name: Daily Verse Sync
+
+on:
+  schedule:
+    # 05:00 UTC equivale a las 00:00 hora local (America/Lima, UTC-5).
+    # Si el administrador no cargó un versículo manual para hoy,
+    # consulta API.Bible en ES/EN y lo guarda en public.verses.
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync-daily-verse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger daily verse cron endpoint
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SITE_URL:-}" ] || [ -z "${CRON_SECRET:-}" ]; then
+            echo "::error::Faltan los secrets SITE_URL o CRON_SECRET"
+            exit 1
+          fi
+          curl -sS -f -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE_URL%/}/api/cron/daily-verse"
+          echo ""
+          echo "Sincronización diaria de versículo completada"

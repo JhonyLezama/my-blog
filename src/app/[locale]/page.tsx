@@ -7,7 +7,7 @@ import { publicVisibilityQuery } from "@/lib/posts-visibility";
 import { NewsletterFormSection } from "@/components/newsletter-form-section";
 import { FeaturedPostCard } from "@/components/featured-post-card";
 import { VerseOfDayCard } from "@/components/verse-of-day-card";
-import { fetchVerseOfTheDay } from "@/lib/verses";
+import { resolveVerseOfTheDay } from "@/lib/verses";
 import { PostsFilter } from "@/components/posts-filter";
 import { EditorialGreeting } from "@/components/editorial-greeting";
 import { PopularPosts } from "@/components/popular-posts";
@@ -85,7 +85,7 @@ export default async function HomePage({
     categories: p.posts?.categories ?? null,
   }));
 
-  const verse = await fetchVerseOfTheDay(supabase, locale as "es" | "en").catch(() => null);
+  const verse = await resolveVerseOfTheDay(supabase, locale as "es" | "en").catch(() => null);
 
   return (
     <HomeContent
@@ -103,7 +103,7 @@ function HomeContent({
 }: {
   locale: Locale;
   posts: PostRow[];
-  verse: Awaited<ReturnType<typeof fetchVerseOfTheDay>> | null;
+  verse: Awaited<ReturnType<typeof resolveVerseOfTheDay>> | null;
 }) {
   const t = useTranslations("home");
 
