@@ -6,6 +6,7 @@ import { readingMinutes } from "@/lib/reading-time";
 import { isPubliclyVisible, publicVisibilityQuery } from "@/lib/posts-visibility";
 import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
 import { ArticleView } from "@/components/ArticleView";
+import { ArticleTracker } from "@/components/article-tracker";
 import { RelatedPosts } from "@/components/related-posts";
 import { CommentsSection } from "@/components/comments-section";
 import { fetchComments, getCommentViewer } from "@/lib/comments";
@@ -167,6 +168,7 @@ export default async function PostPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <ArticleTracker postId={post.posts.id} postSlug={slug} locale={locale} />
       <ArticleView
         title={post.title}
         html={stripEditorPlaceholders(post.content_html)}
