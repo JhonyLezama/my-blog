@@ -44,8 +44,8 @@ export default async function HomePage({
   const { data: posts } = await supabase
     .from("post_translations")
     .select(
-      `id, title, slug, excerpt, content_html,
-       posts!inner(id, featured, reading_minutes, published_at, cover_path, likes_count, audio_path,
+      `id, title, slug, excerpt, content_html, reading_minutes,
+       posts!inner(id, featured, published_at, cover_path, likes_count, audio_path,
          categories(slug, name_es, name_en))`
     )
     .eq("locale", q.locale)
@@ -61,9 +61,9 @@ export default async function HomePage({
     slug: string;
     excerpt: string | null;
     content_html: string | null;
+    reading_minutes: number;
     posts: {
       featured: boolean;
-      reading_minutes: number;
       published_at: string | null;
       cover_path: string | null;
       likes_count?: number;
@@ -76,7 +76,7 @@ export default async function HomePage({
     slug: p.slug,
     excerpt: p.excerpt,
     content_html: p.content_html ?? "",
-    reading_minutes: p.posts?.reading_minutes ?? 1,
+    reading_minutes: p.reading_minutes ?? 1,
     published_at: p.posts?.published_at ?? null,
     cover_path: p.posts?.cover_path ?? null,
     featured: Boolean(p.posts?.featured),

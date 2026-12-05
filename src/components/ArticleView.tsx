@@ -6,6 +6,7 @@ import type { Locale } from "@/lib/i18n";
 import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
 import { AuthorBioCard } from "@/components/author-bio-card";
 import { AudioPlayer } from "@/components/audio-player";
+import { ShareButtons } from "@/components/share-buttons";
 
 export interface ArticleAuthor {
   name: string;
@@ -24,6 +25,10 @@ export interface ArticleViewProps {
   author?: ArticleAuthor | null;
   audioUrl?: string | null;
   audioTitle?: string | null;
+  /** Ruta pública del artículo; si falta (vista previa), no se muestra compartir. */
+  sharePath?: string;
+  /** URL absoluta del artículo, calculada en el servidor para que funcione sin JS. */
+  shareUrl?: string;
   /** En la vista previa, sustituye el enlace de vuelta por una acción local. */
   onBack?: () => void;
 }
@@ -38,6 +43,8 @@ export function ArticleView({
   author,
   audioUrl,
   audioTitle,
+  sharePath,
+  shareUrl,
   onBack,
 }: ArticleViewProps) {
   const t = useTranslations("post");
@@ -91,6 +98,10 @@ export function ArticleView({
         className="prose prose-lg mt-8 max-w-none font-reading leading-relaxed prose-headings:font-display prose-a:text-olive"
         dangerouslySetInnerHTML={{ __html: stripEditorPlaceholders(html) }}
       />
+
+      {sharePath && (
+        <ShareButtons title={title} path={sharePath} url={shareUrl} />
+      )}
 
       {/* Tarjeta del Autor al pie del artículo */}
       {author && (

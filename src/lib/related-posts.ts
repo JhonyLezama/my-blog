@@ -29,9 +29,9 @@ export async function fetchRelatedPosts(
   const visibility = publicVisibilityQuery();
 
   const selectFields = `
-    title, slug, excerpt, content_html,
+    title, slug, excerpt, content_html, reading_minutes,
     posts!inner(
-      id, category_id, status, published_at, cover_path, reading_minutes,
+      id, category_id, status, published_at, cover_path,
       categories(slug, name_es, name_en)
     )
   `;
@@ -91,7 +91,7 @@ export async function fetchRelatedPosts(
     excerpt: item.excerpt,
     coverPath: item.posts?.cover_path ?? null,
     contentHtml: item.content_html ?? null,
-    readingMinutes: item.posts?.reading_minutes ?? 1,
+    readingMinutes: item.reading_minutes ?? 1,
     publishedAt: item.posts?.published_at ?? null,
     categoryName:
       locale === "en"

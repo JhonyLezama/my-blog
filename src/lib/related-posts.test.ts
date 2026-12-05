@@ -8,13 +8,14 @@ describe("fetchRelatedPosts", () => {
       slug: "articulo-relacionado",
       excerpt: "Resumen",
       content_html: "<p>Contenido</p>",
+      reading_minutes: 3,
       posts: {
         id: "post-2",
         category_id: "cat-1",
         status: "published",
         published_at: "2026-11-20T00:00:00Z",
         cover_path: null,
-        reading_minutes: 3,
+        reading_minutes: 1,
         categories: { slug: "salud", name_es: "Salud", name_en: "Health" },
       },
     };
@@ -43,5 +44,6 @@ describe("fetchRelatedPosts", () => {
     expect(items[0].id).toBe("post-2");
     expect(items[0].categoryName).toBe("Salud");
     expect(items[0].title).toBe("Artículo Relacionado");
+    expect(items[0].readingMinutes).toBe(3);
   });
 });

@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { isLocale } from "@/lib/i18n";
 import { readingMinutes } from "@/lib/reading-time";
+import { resolveSiteOrigin } from "@/lib/site-url";
 import { isPubliclyVisible, publicVisibilityQuery } from "@/lib/posts-visibility";
 import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
 import { ArticleView } from "@/components/ArticleView";
@@ -71,8 +73,8 @@ export default async function PostPage({
   const { data } = await supabase
     .from("post_translations")
     .select(
-      `title, excerpt, content_html, seo_title, seo_description,
-       posts!inner(id, author_id, category_id, status, published_at, reading_minutes, audio_path, audio_title,
+      `title, excerpt, content_html, seo_title, seo_description, reading_minutes,
+       posts!inner(id, author_id, category_id, status, published_at, audio_path, audio_title,
          categories(slug, name_es, name_en))`
     )
     .eq("locale", locale)
@@ -93,12 +95,12 @@ export default async function PostPage({
     title: string;
     excerpt: string | null;
     content_html: string;
+    reading_minutes: number;
     posts: {
       id: string;
       author_id: string;
       published_at: string | null;
       category_id: string | null;
-      reading_minutes: number;
       audio_path?: string | null;
       audio_title?: string | null;
       categories: { slug: string; name_es: string; name_en: string } | null;
@@ -111,7 +113,7 @@ export default async function PostPage({
     post.posts.audio_path
   );
 
-  const minutes = post.posts?.reading_minutes || readingMinutes(post.content_html);
+  const minutes = post.reading_minutes || readingMinutes(post.content_html);
   const date = post.posts?.published_at
     ? new Date(post.posts.published_at).toLocaleDateString(locale)
     : "";
@@ -162,6 +164,13 @@ export default async function PostPage({
     author: { "@type": "Person", name: author?.name || "Aliento" },
   };
 
+  const requestHeaders = await headers();
+  const siteOrigin = resolveSiteOrigin({
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    host: requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"),
+    protocol: requestHeaders.get("x-forwarded-proto"),
+  });
+
   return (
     <>
       <script
@@ -179,6 +188,8 @@ export default async function PostPage({
         author={author}
         audioUrl={audioUrl}
         audioTitle={post.posts?.audio_title}
+        sharePath={`/${locale}/blog/${slug}`}
+        shareUrl={`${siteOrigin}/${locale}/blog/${slug}`}
       />
       <RelatedPosts posts={relatedPosts} locale={locale} />
       <CommentsSection

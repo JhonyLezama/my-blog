@@ -45,6 +45,11 @@
                  "published":  "Publicado el {date}",
                  "related":  "También te puede interesar",
                  "share":  "Compartir",
+                 "copyLink":  "Copiar enlace",
+                 "copied":  "¡Enlace copiado!",
+                 "copyFailed":  "No se pudo copiar",
+                 "shareNative":  "Compartir…",
+                 "shareOn":  "Compartir en {network}",
                  "back":  "Volver al inicio",
                  "readArticle":  "Leer artículo"
              },
