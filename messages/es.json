@@ -51,7 +51,13 @@
                  "shareNative":  "Compartir…",
                  "shareOn":  "Compartir en {network}",
                  "back":  "Volver al inicio",
-                 "readArticle":  "Leer artículo"
+                 "readArticle":  "Leer artículo",
+                 "tocTitle":  "Índice del artículo",
+                 "tocShort":  "Índice",
+                 "tocSections":  "{count} secciones",
+                 "readingProgress":  "Progreso de lectura",
+                 "backToTop":  "Volver arriba",
+                 "closeToc":  "Cerrar índice"
              },
     "verse":  {
                   "ofTheDay":  "Versículo del día"

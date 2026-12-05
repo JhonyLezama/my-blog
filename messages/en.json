@@ -51,7 +51,13 @@
                  "shareNative":  "Share…",
                  "shareOn":  "Share on {network}",
                  "back":  "Back to home",
-                 "readArticle":  "Read article"
+                 "readArticle":  "Read article",
+                 "tocTitle":  "In this article",
+                 "tocShort":  "Contents",
+                 "tocSections":  "{count} sections",
+                 "readingProgress":  "Reading progress",
+                 "backToTop":  "Back to top",
+                 "closeToc":  "Close contents"
              },
     "verse":  {
                   "ofTheDay":  "Verse of the day"

@@ -1,12 +1,18 @@
 "use client";
 
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
 import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
+import { extractTableOfContents } from "@/lib/toc";
 import { AuthorBioCard } from "@/components/author-bio-card";
 import { AudioPlayer } from "@/components/audio-player";
 import { ShareButtons } from "@/components/share-buttons";
+import {
+  InlineTableOfContents,
+  ReadingGuideOverlay,
+} from "@/components/article-reading-guide";
 
 export interface ArticleAuthor {
   name: string;
@@ -49,9 +55,40 @@ export function ArticleView({
 }: ArticleViewProps) {
   const t = useTranslations("post");
   const authorName = author?.name || "Aliento";
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
+
+  const { html: annotatedHtml, headings } = useMemo(
+    () => extractTableOfContents(stripEditorPlaceholders(html)),
+    [html]
+  );
+
+  const handleSelectHeading = useCallback(
+    (id: string) => {
+      const target = document.getElementById(id);
+      if (!target) return;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      setActiveHeadingId(id);
+      if (!onBack && typeof window !== "undefined") {
+        window.history.replaceState(null, "", `#${id}`);
+      }
+    },
+    [onBack]
+  );
 
   return (
     <article className="mx-auto max-w-3xl">
+      {!onBack && (
+        <ReadingGuideOverlay
+          headings={headings}
+          articleTitle={title}
+          contentRef={contentRef}
+          activeId={activeHeadingId}
+          onActiveIdChange={setActiveHeadingId}
+          onSelectHeading={handleSelectHeading}
+        />
+      )}
+
       <header className="space-y-4 border-b border-line pb-6">
         <p className="font-ui text-xs uppercase tracking-widest text-terracotta">
           {category}
@@ -94,9 +131,16 @@ export function ArticleView({
         <AudioPlayer src={audioUrl} title={audioTitle} />
       )}
 
+      <InlineTableOfContents
+        headings={headings}
+        activeId={activeHeadingId}
+        onSelectHeading={handleSelectHeading}
+      />
+
       <div
+        ref={contentRef}
         className="prose prose-lg mt-8 max-w-none font-reading leading-relaxed prose-headings:font-display prose-a:text-olive"
-        dangerouslySetInnerHTML={{ __html: stripEditorPlaceholders(html) }}
+        dangerouslySetInnerHTML={{ __html: annotatedHtml }}
       />
 
       {sharePath && (
