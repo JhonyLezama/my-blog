@@ -294,5 +294,24 @@
                           "saving":  "Saving…",
                           "savedSuccess":  "Visual branding updated successfully.",
                           "savedError":  "Could not save changes."
-                      }
+                      },
+    "adminAnalytics":  {
+                           "title":  "Analytics",
+                           "desc":  "Visits, reading time, location, and peak traffic hours.",
+                           "totalViews":  "Views",
+                           "totalMinutes":  "Reading minutes",
+                           "avgMinutes":  "Avg per view",
+                           "uniquePosts":  "Articles read",
+                           "topPosts":  "Most read articles",
+                           "views":  "Views",
+                           "avg":  "Average",
+                           "total":  "Total",
+                           "byDay":  "Views by day (last 30 days)",
+                           "byHour":  "Peak reading hours",
+                           "byLocation":  "Location",
+                           "country":  "Country",
+                           "city":  "City",
+                           "noData":  "No analytics data yet.",
+                           "minutesSuffix":  "min"
+                       }
 }

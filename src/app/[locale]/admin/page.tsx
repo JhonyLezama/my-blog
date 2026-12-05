@@ -71,6 +71,7 @@ function AdminContent({
   const tArticles = useTranslations("adminArticles");
   const tComments = useTranslations("adminComments");
   const tSubs = useTranslations("adminSubscribers");
+  const tAnalytics = useTranslations("adminAnalytics");
   const tVerse = useTranslations("adminVerse");
   const tBranding = useTranslations("adminBranding");
   const tAccess = useTranslations("access");
@@ -181,6 +182,19 @@ function AdminContent({
           </div>
           <p className="mt-2 font-ui text-xs text-muted">
             Consultar la lista de suscriptores y estados de confirmación.
+          </p>
+        </Link>
+
+        <Link
+          href="/admin/analytics"
+          className="group rounded-xl border border-line bg-surface p-5 transition-colors hover:border-olive"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg group-hover:text-olive">{tAnalytics("title")}</h2>
+            <span className="font-ui text-sm text-olive">→</span>
+          </div>
+          <p className="mt-2 font-ui text-xs text-muted">
+            {tAnalytics("desc")}
           </p>
         </Link>
 

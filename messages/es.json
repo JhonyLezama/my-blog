@@ -294,5 +294,24 @@
                           "saving":  "Guardando…",
                           "savedSuccess":  "Identidad visual actualizada correctamente.",
                           "savedError":  "No se pudieron guardar los cambios."
-                      }
+                      },
+    "adminAnalytics":  {
+                           "title":  "Analítica",
+                           "desc":  "Visitas, tiempo de lectura, ubicación y horas de mayor tráfico.",
+                           "totalViews":  "Visitas",
+                           "totalMinutes":  "Minutos de lectura",
+                           "avgMinutes":  "Promedio por vista",
+                           "uniquePosts":  "Artículos leídos",
+                           "topPosts":  "Artículos más leídos",
+                           "views":  "Vistas",
+                           "avg":  "Promedio",
+                           "total":  "Total",
+                           "byDay":  "Visitas por día (últimos 30 días)",
+                           "byHour":  "Horas de mayor lectura",
+                           "byLocation":  "Ubicación",
+                           "country":  "País",
+                           "city":  "Ciudad",
+                           "noData":  "Aún no hay datos de analítica.",
+                           "minutesSuffix":  "min"
+                       }
 }
