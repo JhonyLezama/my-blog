@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/admin";
 import { isLocale } from "@/lib/i18n";
 import { ArticlesAdmin, type ArticleRow } from "@/components/admin/articles-admin";
 
@@ -13,7 +13,7 @@ export default async function ArticlesPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const supabase = await createClient();
+  const supabase = await requireAdminPage(locale, "/admin/articles");
   const { data } = await supabase
     .from("posts")
     .select(

@@ -1,7 +1,6 @@
-import { redirect } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/admin";
 import { SignOutButton } from "@/components/sign-out-button";
 
 export const dynamic = "force-dynamic";
@@ -12,19 +11,16 @@ export default async function AdminPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const supabase = await createClient();
+  const supabase = await requireAdminPage(locale, "/admin");
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    redirect(`/${locale}/auth/signin?next=/${locale}/admin`);
-  }
-
   const { data: profile } = await supabase
     .from("profiles")
     .select("role, display_name")
-    .eq("id", user.id)
+    .eq("id", user!.id)
     .single();
 
   const [
@@ -34,15 +30,24 @@ export default async function AdminPage({
     { count: totalSubscribers },
   ] = await Promise.all([
     supabase.from("posts").select("id", { count: "exact", head: true }),
-    supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "published"),
-    supabase.from("comment_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
-    supabase.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "confirmed"),
+    supabase
+      .from("posts")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published"),
+    supabase
+      .from("comment_reports")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "open"),
+    supabase
+      .from("newsletter_subscribers")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "confirmed"),
   ]);
 
   return (
     <AdminContent
-      name={profile?.display_name ?? user.email ?? ""}
-      role={profile?.role ?? "reader"}
+      name={profile?.display_name ?? user?.email ?? ""}
+      role={profile?.role ?? "admin"}
       stats={{
         totalPosts: totalPosts ?? 0,
         publishedPosts: publishedPosts ?? 0,
@@ -74,18 +79,9 @@ function AdminContent({
   const tAnalytics = useTranslations("adminAnalytics");
   const tVerse = useTranslations("adminVerse");
   const tBranding = useTranslations("adminBranding");
-  const tAccess = useTranslations("access");
 
   return (
     <section className="space-y-8">
-      {role !== "admin" && (
-        <div
-          role="alert"
-          className="rounded-xl border border-terracotta/40 bg-terracotta/10 px-4 py-3 font-ui text-sm text-ink"
-        >
-          {tAccess("readerBanner", { role })}
-        </div>
-      )}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="font-ui text-sm uppercase tracking-widest text-terracotta">Panel</p>

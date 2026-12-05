@@ -60,6 +60,20 @@ export default async function LocaleLayout({
   const supabase = await createClient();
   const branding = await fetchSiteBranding(supabase);
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let isAdmin = false;
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    isAdmin = profile?.role === "admin";
+  }
+
   return (
     <html lang={locale} suppressHydrationWarning>
       <body
@@ -67,7 +81,7 @@ export default async function LocaleLayout({
       >
         <ThemeProvider>
           <NextIntlClientProvider messages={messages}>
-            <SiteHeader logoUrl={branding.logoUrl} />
+            <SiteHeader logoUrl={branding.logoUrl} isAdmin={isAdmin} isAuthenticated={Boolean(user)} />
             <main className="mx-auto max-w-5xl px-5 py-10">{children}</main>
             <Suspense fallback={null}>
               <AccessToast />
