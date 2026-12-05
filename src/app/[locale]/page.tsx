@@ -119,10 +119,10 @@ function HomeContent({
       {/* Encabezado editorial con Saludo contextual y Fecha */}
       <div className="space-y-3">
         <EditorialGreeting locale={locale} />
-        <h1 className="font-display text-5xl leading-tight sm:text-6xl">
+        <h1 className="font-display text-[length:clamp(1.875rem,8.2vw,2.625rem)] leading-[1.15] tracking-tight text-balance wrap-break-word sm:text-5xl sm:leading-tight md:text-6xl">
           {t("title")}
         </h1>
-        <p className="max-w-2xl text-lg leading-relaxed text-muted">{t("subtitle")}</p>
+        <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-lg">{t("subtitle")}</p>
       </div>
 
       {/* 1. Artículo Destacado principal */}
