@@ -86,9 +86,10 @@ export default async function AdminAnalyticsPage({
     supabase.rpc("analytics_by_location", { limit_count: 10 }),
   ]);
 
-  const hasError = [totalsRes, topRes, dayRes, hourRes, locationRes].some((result) =>
-    Boolean(result.error)
-  );
+  const errors = [totalsRes, topRes, dayRes, hourRes, locationRes]
+    .map((result) => result.error?.message)
+    .filter((message): message is string => Boolean(message));
+  const hasError = errors.length > 0;
 
   const totals = ((totalsRes.data ?? [])[0] ?? EMPTY_TOTALS) as TotalsRow;
   const topPosts = (topRes.data ?? []) as TopPostRow[];
@@ -117,6 +118,7 @@ export default async function AdminAnalyticsPage({
           className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800"
         >
           <p className="font-ui text-sm">{t("errorLoading")}</p>
+          <p className="mt-2 font-ui text-xs opacity-80">{errors[0]}</p>
         </div>
       ) : null}
 
