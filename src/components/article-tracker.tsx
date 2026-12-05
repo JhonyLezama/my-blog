@@ -12,11 +12,6 @@ interface ArticleTrackerProps {
   locale: string;
 }
 
-interface Coords {
-  lat: number;
-  lng: number;
-}
-
 /** UUID v4 válido a partir del reloj y valores aleatorios, para navegadores sin `randomUUID`. */
 function createId(): string {
   try {
@@ -54,34 +49,6 @@ function createId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-/**
- * Lee la posición solo si el permiso de geolocalización ya está concedido.
- * Nunca dispara el diálogo del navegador: sin permiso concedido devuelve `null`.
- */
-async function resolveCoords(): Promise<Coords | null> {
-  try {
-    const permissions = navigator.permissions;
-    if (!permissions?.query) return null;
-
-    const status = await permissions.query({ name: "geolocation" as PermissionName });
-    if (status.state !== "granted") return null;
-
-    return await new Promise<Coords | null>((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        (position) =>
-          resolve({
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-          }),
-        () => resolve(null),
-        { timeout: 3000, maximumAge: 300000 }
-      );
-    });
-  } catch {
-    return null;
-  }
-}
-
 function postJson(payload: unknown, useBeacon: boolean): void {
   try {
     const json = JSON.stringify(payload);
@@ -112,20 +79,18 @@ export function ArticleTracker({ postId, postSlug, locale }: ArticleTrackerProps
       const path = window.location.pathname;
 
       let accumulated = 0;
-      let visibleSince = Date.now();
-      let ended = false;
+      let visibleSince: number | null =
+        document.visibilityState === "visible" ? Date.now() : null;
+
+      function currentElapsedMs(): number {
+        return accumulated + (visibleSince !== null ? Date.now() - visibleSince : 0);
+      }
 
       function sendEnd(): void {
-        if (ended) return;
-        ended = true;
-
         try {
-          const now = Date.now();
-          const elapsed =
-            accumulated + (document.visibilityState === "visible" ? now - visibleSince : 0);
           const durationSeconds = Math.min(
             MAX_DURATION_SECONDS,
-            Math.max(0, Math.floor(elapsed / 1000))
+            Math.max(0, Math.floor(currentElapsedMs() / 1000))
           );
 
           postJson({ kind: "end", id, durationSeconds }, true);
@@ -137,9 +102,12 @@ export function ArticleTracker({ postId, postSlug, locale }: ArticleTrackerProps
       function handleVisibilityChange(): void {
         try {
           if (document.visibilityState === "hidden") {
-            accumulated += Date.now() - visibleSince;
+            if (visibleSince !== null) {
+              accumulated += Date.now() - visibleSince;
+              visibleSince = null;
+            }
             sendEnd();
-          } else {
+          } else if (visibleSince === null) {
             visibleSince = Date.now();
           }
         } catch {
@@ -158,28 +126,28 @@ export function ArticleTracker({ postId, postSlug, locale }: ArticleTrackerProps
       document.addEventListener("visibilitychange", handleVisibilityChange);
       window.addEventListener("pagehide", handlePageHide);
 
-      void (async () => {
+      // El inicio se envía de inmediato para no perder lecturas cortas ni
+      // competir con el cierre de la página. La geolocalización precisa es
+      // best-effort según producto; la ubicación por IP sigue disponible.
+      postJson(
+        {
+          kind: "start",
+          id,
+          postId,
+          postSlug,
+          locale,
+          path,
+          startedAt,
+        },
+        false
+      );
+
+      return () => {
         try {
-          const coords = await resolveCoords();
-          postJson(
-            {
-              kind: "start",
-              id,
-              postId,
-              postSlug,
-              locale,
-              path,
-              startedAt,
-              ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
-            },
-            false
-          );
+          sendEnd();
         } catch {
           // Best effort.
         }
-      })();
-
-      return () => {
         document.removeEventListener("visibilitychange", handleVisibilityChange);
         window.removeEventListener("pagehide", handlePageHide);
       };

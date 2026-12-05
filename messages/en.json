@@ -306,12 +306,13 @@
                            "views":  "Views",
                            "avg":  "Average",
                            "total":  "Total",
-                           "byDay":  "Views by day (last 30 days)",
-                           "byHour":  "Peak reading hours",
+                           "byDay":  "Views by day (last 30 days, UTC)",
+                           "byHour":  "Peak reading hours (UTC)",
                            "byLocation":  "Location",
                            "country":  "Country",
                            "city":  "City",
                            "noData":  "No analytics data yet.",
+                           "errorLoading":  "Could not load analytics. Please try again later.",
                            "minutesSuffix":  "min"
                        }
 }

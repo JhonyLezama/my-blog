@@ -47,6 +47,7 @@ create policy "Analytics: admin read" on public.page_views
   );
 
 revoke all on public.page_views from anon;
+grant select on public.page_views to authenticated;
 
 -- ------------------------------------------------------------
 -- RPCs de agregación (security invoker: RLS de page_views aplica = solo admin lee)

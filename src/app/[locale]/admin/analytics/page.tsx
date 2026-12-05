@@ -86,6 +86,10 @@ export default async function AdminAnalyticsPage({
     supabase.rpc("analytics_by_location", { limit_count: 10 }),
   ]);
 
+  const hasError = [totalsRes, topRes, dayRes, hourRes, locationRes].some((result) =>
+    Boolean(result.error)
+  );
+
   const totals = ((totalsRes.data ?? [])[0] ?? EMPTY_TOTALS) as TotalsRow;
   const topPosts = (topRes.data ?? []) as TopPostRow[];
   const days = (dayRes.data ?? []) as DayRow[];
@@ -107,7 +111,16 @@ export default async function AdminAnalyticsPage({
         <p className="font-ui text-sm text-muted">{t("desc")}</p>
       </header>
 
-      {totalViews === 0 ? (
+      {hasError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800"
+        >
+          <p className="font-ui text-sm">{t("errorLoading")}</p>
+        </div>
+      ) : null}
+
+      {!hasError && totalViews === 0 ? (
         <div className="rounded-xl border border-dashed border-line bg-surface p-10 text-center">
           <p className="font-ui text-sm text-muted">{t("noData")}</p>
         </div>
@@ -139,7 +152,7 @@ export default async function AdminAnalyticsPage({
           <section className="space-y-3">
             <h2 className="font-display text-2xl">{t("topPosts")}</h2>
             {topPosts.length === 0 ? (
-              <p className="font-ui text-sm text-muted">{t("noData")}</p>
+              hasError ? null : <p className="font-ui text-sm text-muted">{t("noData")}</p>
             ) : (
               <div className="overflow-x-auto rounded-xl border border-line bg-surface">
                 <table className="w-full text-left font-ui text-sm">
@@ -195,7 +208,7 @@ export default async function AdminAnalyticsPage({
           <section className="space-y-3">
             <h2 className="font-display text-2xl">{t("byLocation")}</h2>
             {locations.length === 0 ? (
-              <p className="font-ui text-sm text-muted">{t("noData")}</p>
+              hasError ? null : <p className="font-ui text-sm text-muted">{t("noData")}</p>
             ) : (
               <div className="overflow-x-auto rounded-xl border border-line bg-surface">
                 <table className="w-full text-left font-ui text-sm">
