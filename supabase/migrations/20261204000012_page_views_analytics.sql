@@ -1,7 +1,7 @@
-﻿-- ============================================================
+-- ============================================================
 -- Aliento — Analítica propia: tabla page_views + RPCs de agregación
 -- Migración idempotente. Sin IP, sin cookie de tracking, sin user-agent.
--- Escrituras vía service-role (bypassa RLS); lecturas admin por RLS/RPCs.
+-- Escrituras vía service-role (bypassa RLS); lecturas admin por RLS (RPCs security invoker).
 -- ============================================================
 
 create table if not exists public.page_views (
@@ -11,7 +11,7 @@ create table if not exists public.page_views (
   locale text not null,
   path text not null,
   started_at timestamptz not null default now(),
-  duration_seconds integer not null default 0,
+  duration_seconds integer not null default 0 check (duration_seconds >= 0 and duration_seconds <= 14400),
   country text,
   region text,
   city text,
@@ -49,7 +49,7 @@ create policy "Analytics: admin read" on public.page_views
 revoke all on public.page_views from anon;
 
 -- ------------------------------------------------------------
--- RPCs de agregación (security definer, lectura para admin server client)
+-- RPCs de agregación (security invoker: RLS de page_views aplica = solo admin lee)
 -- ------------------------------------------------------------
 create or replace function public.analytics_totals()
 returns table (
@@ -60,7 +60,7 @@ returns table (
 )
 language sql
 stable
-security definer
+security invoker
 set search_path = public
 as $$
   select
@@ -81,7 +81,7 @@ returns table (
 )
 language sql
 stable
-security definer
+security invoker
 set search_path = public
 as $$
   select
@@ -93,7 +93,7 @@ as $$
   from public.page_views pv
   group by pv.post_slug, pv.locale
   order by views desc, total_seconds desc
-  limit limit_count;
+  limit least(greatest(coalesce(limit_count, 10), 1), 100);
 $$;
 
 create or replace function public.analytics_by_day(days int default 30)
@@ -103,15 +103,17 @@ returns table (
 )
 language sql
 stable
-security definer
+security invoker
 set search_path = public
 as $$
   with params as (
-    select (now() at time zone 'UTC')::date as today
+    select
+      (now() at time zone 'UTC')::date as today,
+      least(greatest(coalesce(days, 30), 1), 365) as n
   ),
   bounds as (
     select generate_series(
-      (p.today - (greatest(days, 1) - 1)),
+      (p.today - (p.n - 1)),
       p.today,
       interval '1 day'
     )::date as day
@@ -122,7 +124,7 @@ as $$
       (pv.started_at at time zone 'UTC')::date as day,
       count(*)::bigint as views
     from public.page_views pv, params p
-    where pv.started_at >= ((p.today - (greatest(days, 1) - 1))::timestamp at time zone 'UTC')
+    where pv.started_at >= ((p.today - (p.n - 1))::timestamp at time zone 'UTC')
     group by 1
   )
   select
@@ -140,7 +142,7 @@ returns table (
 )
 language sql
 stable
-security definer
+security invoker
 set search_path = public
 as $$
   with hours as (
@@ -169,7 +171,7 @@ returns table (
 )
 language sql
 stable
-security definer
+security invoker
 set search_path = public
 as $$
   select
@@ -179,20 +181,31 @@ as $$
   from public.page_views pv
   group by pv.country, pv.city
   order by views desc
-  limit limit_count;
+  limit least(greatest(coalesce(limit_count, 10), 1), 100);
 $$;
 
 -- ------------------------------------------------------------
 -- Permisos
 -- ------------------------------------------------------------
 revoke all on function public.analytics_totals() from public;
+revoke all on function public.analytics_totals() from anon;
 revoke all on function public.analytics_top_posts(int) from public;
+revoke all on function public.analytics_top_posts(int) from anon;
 revoke all on function public.analytics_by_day(int) from public;
+revoke all on function public.analytics_by_day(int) from anon;
 revoke all on function public.analytics_by_hour() from public;
+revoke all on function public.analytics_by_hour() from anon;
 revoke all on function public.analytics_by_location(int) from public;
+revoke all on function public.analytics_by_location(int) from anon;
 
 grant execute on function public.analytics_totals() to authenticated;
 grant execute on function public.analytics_top_posts(int) to authenticated;
 grant execute on function public.analytics_by_day(int) to authenticated;
 grant execute on function public.analytics_by_hour() to authenticated;
 grant execute on function public.analytics_by_location(int) to authenticated;
+
+grant execute on function public.analytics_totals() to service_role;
+grant execute on function public.analytics_top_posts(int) to service_role;
+grant execute on function public.analytics_by_day(int) to service_role;
+grant execute on function public.analytics_by_hour() to service_role;
+grant execute on function public.analytics_by_location(int) to service_role;
