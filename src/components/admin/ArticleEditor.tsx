@@ -10,7 +10,7 @@ import type { PartialBlock } from "@blocknote/core";
 import { Link, useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { slugify } from "@/lib/slug";
-import { mediaUrl } from "@/lib/media";
+import { mediaUrl, audioObjectPath, resolveAudioUrl } from "@/lib/media";
 import type { ArticleInput } from "@/lib/admin-validation";
 import {
   deleteArticle,
@@ -38,6 +38,9 @@ function toBlocks(value: unknown): PartialBlock[] {
   return [{ type: "paragraph" }] as PartialBlock[];
 }
 
+const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
+const AUDIO_EXTENSIONS = new Set(["mp3", "m4a", "wav", "ogg", "aac"]);
+
 const inputClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 font-ui text-sm outline-none focus:border-olive";
 
@@ -63,6 +66,8 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [uploading, setUploading] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [audioUploading, setAudioUploading] = useState(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
 
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "laptop">("laptop");
@@ -366,6 +371,48 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
     setMediaOpen(false);
   }
 
+  async function uploadAudio(file: File) {
+    setAudioError(null);
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const isAudio = file.type.startsWith("audio/") || AUDIO_EXTENSIONS.has(ext);
+    if (!isAudio) {
+      setAudioError(t("audioUnsupportedFormat"));
+      return;
+    }
+    if (file.size > MAX_AUDIO_BYTES) {
+      setAudioError(t("audioTooLarge"));
+      return;
+    }
+
+    setAudioUploading(true);
+    try {
+      const supabase = createClient();
+      const uuid =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const path = audioObjectPath(new Date(), uuid, ext || "mp3");
+      const { error: uploadError } = await supabase.storage
+        .from("media")
+        .upload(path, file, {
+          contentType: file.type || "audio/mpeg",
+          upsert: false,
+        });
+
+      if (uploadError) {
+        setAudioError(uploadError.message || t("audioUploadError"));
+        return;
+      }
+
+      const { data } = supabase.storage.from("media").getPublicUrl(path);
+      setAudioPath(data.publicUrl);
+    } catch {
+      setAudioError(t("audioUploadError"));
+    } finally {
+      setAudioUploading(false);
+    }
+  }
+
   function openPreview() {
     const category = initial.categories.find((item) => item.id === categoryId);
     setPreviewProps(
@@ -376,12 +423,20 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
           (activeLocale === "en" ? category?.name_en : category?.name_es) ?? "",
         locale: activeLocale,
         scheduledFor,
-        audioUrl: audioPath.trim() || null,
+        audioUrl: resolveAudioUrl(
+          process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+          audioPath
+        ),
         audioTitle: audioTitle.trim() || null,
       })
     );
     setPreviewOpen(true);
   }
+
+  const resolvedAudioUrl = resolveAudioUrl(
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    audioPath
+  );
 
   const active = translations[activeLocale];
   const hasSeoErrors = Boolean(
@@ -840,30 +895,117 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
           </label>
 
           <div className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
-            <div>
-              <span className="block font-ui text-sm font-medium text-ink">
-                {t("audioSectionTitle")}
-              </span>
-              <span className="block font-ui text-xs text-muted">
-                {t("audioSectionHint")}
-              </span>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <span className="block font-ui text-sm font-medium text-ink">
+                  {t("audioSectionTitle")}
+                </span>
+                <span className="block font-ui text-xs text-muted">
+                  {t("audioSectionHint")}
+                </span>
+              </div>
+
+              <label
+                className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-olive bg-olive/10 px-4 py-2 font-ui text-xs font-medium text-olive transition-colors hover:bg-olive hover:text-white sm:text-sm ${
+                  audioUploading ? "pointer-events-none opacity-60" : ""
+                }`}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" x2="12" y1="3" y2="15" />
+                </svg>
+                <span>
+                  {audioUploading ? t("audioUploading") : t("audioUploadButton")}
+                </span>
+                <input
+                  type="file"
+                  accept=".mp3,.m4a,.wav,.ogg,.aac,audio/mpeg,audio/*"
+                  disabled={audioUploading}
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void uploadAudio(file);
+                  }}
+                />
+              </label>
             </div>
+
+            {audioError && (
+              <p className="rounded-lg border border-terracotta/30 bg-terracotta/10 px-3 py-2 font-ui text-xs text-terracotta">
+                {audioError}
+              </p>
+            )}
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <input
-                type="text"
-                placeholder={t("audioTitlePlaceholder")}
-                className={inputClass}
-                value={audioTitle}
-                onChange={(e) => setAudioTitle(e.target.value)}
-              />
-              <input
-                type="url"
-                placeholder={t("audioUrlPlaceholder")}
-                className={inputClass}
-                value={audioPath}
-                onChange={(e) => setAudioPath(e.target.value)}
-              />
+              <label className="space-y-1.5">
+                <span className="block font-ui text-xs uppercase tracking-widest text-muted">
+                  {t("audioTitleLabel")}
+                </span>
+                <input
+                  type="text"
+                  placeholder={t("audioTitlePlaceholder")}
+                  className={inputClass}
+                  value={audioTitle}
+                  onChange={(e) => setAudioTitle(e.target.value)}
+                />
+              </label>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="article-audio-url"
+                    className="block font-ui text-xs uppercase tracking-widest text-muted"
+                  >
+                    {t("audioUrlLabel")}
+                  </label>
+                  {audioPath.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAudioPath("");
+                        setAudioError(null);
+                      }}
+                      className="font-ui text-xs text-muted underline-offset-2 hover:text-terracotta hover:underline"
+                    >
+                      {t("audioRemove")}
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="article-audio-url"
+                  type="url"
+                  placeholder={t("audioUrlPlaceholder")}
+                  className={inputClass}
+                  value={audioPath}
+                  onChange={(e) => {
+                    setAudioError(null);
+                    setAudioPath(e.target.value);
+                  }}
+                />
+              </div>
             </div>
+
+            {resolvedAudioUrl && (
+              <div className="rounded-lg border border-line bg-background/50 p-3">
+                <audio
+                  controls
+                  preload="metadata"
+                  src={resolvedAudioUrl}
+                  className="w-full"
+                />
+              </div>
+            )}
           </div>
         </div>
       )}

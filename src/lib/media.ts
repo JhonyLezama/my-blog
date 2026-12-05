@@ -41,3 +41,24 @@ export function mediaUrl(
 ): string {
   return publicUrl(baseUrl, objectPath(base, variant));
 }
+
+/** Ruta de un archivo de audio dentro del bucket `media`, organizada por año/mes en UTC. */
+export function audioObjectPath(date: Date, uuid: string, ext = "mp3"): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const cleanExt = ext.replace(/^\./, "").toLowerCase() || "mp3";
+  return `audio/${year}/${month}/${uuid}.${cleanExt}`;
+}
+
+/** Resuelve una URL pública de audio ya sea absoluta (`https://...`) o relativa al bucket `media`. */
+export function resolveAudioUrl(
+  baseUrl: string,
+  audioPath: string | null | undefined
+): string | null {
+  const trimmed = audioPath?.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return trimmed;
+  }
+  return publicUrl(baseUrl, trimmed);
+}

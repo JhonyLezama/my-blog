@@ -12,6 +12,7 @@ import { fetchComments, getCommentViewer } from "@/lib/comments";
 import { fetchReactionCounts, fetchViewerReactions } from "@/lib/reactions";
 import { fetchRelatedPosts } from "@/lib/related-posts";
 import { fetchAuthorProfile } from "@/lib/authors";
+import { resolveAudioUrl } from "@/lib/media";
 
 export const revalidate = 60;
 
@@ -104,11 +105,10 @@ export default async function PostPage({
   };
 
   const author = await fetchAuthorProfile(supabase, post.posts.author_id);
-  const audioUrl = post.posts.audio_path
-    ? (post.posts.audio_path.startsWith("http")
-        ? post.posts.audio_path
-        : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${post.posts.audio_path}`)
-    : null;
+  const audioUrl = resolveAudioUrl(
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    post.posts.audio_path
+  );
 
   const minutes = post.posts?.reading_minutes || readingMinutes(post.content_html);
   const date = post.posts?.published_at

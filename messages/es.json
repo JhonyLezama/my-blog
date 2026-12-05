@@ -162,6 +162,14 @@
                           "audioSectionHint":  "Ingresa la URL del archivo de audio (.mp3 o podcast) para incluir un reproductor en el artículo.",
                           "audioTitlePlaceholder":  "Título del audio (ej. Reflexión en audio)",
                           "audioUrlPlaceholder":  "URL del audio (https://... .mp3)",
+                          "audioTitleLabel":  "Título del audio (opcional)",
+                          "audioUrlLabel":  "URL del audio o archivo subido",
+                          "audioUploadButton":  "Subir archivo MP3 / audio",
+                          "audioUploading":  "Subiendo audio…",
+                          "audioUnsupportedFormat":  "Formato no soportado. Usa MP3, M4A, WAV, OGG o AAC.",
+                          "audioTooLarge":  "El archivo de audio supera el límite de 50 MB.",
+                          "audioUploadError":  "No se pudo subir el archivo de audio.",
+                          "audioRemove":  "Quitar audio",
                           "clearDate":  "Limpiar"
                       },
     "comments":  {
