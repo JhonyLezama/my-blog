@@ -22,6 +22,14 @@ interface TopPostRow {
   views: RawNumber;
   total_seconds: RawNumber;
   avg_seconds: RawNumber;
+  unique_sessions: RawNumber;
+}
+
+interface SessionsTotalsRow {
+  total_sessions: RawNumber;
+  home_only_sessions: RawNumber;
+  multi_page_sessions: RawNumber;
+  avg_pages: RawNumber;
 }
 
 interface DayRow {
@@ -47,6 +55,13 @@ const EMPTY_TOTALS: TotalsRow = {
   unique_posts: 0,
 };
 
+const EMPTY_SESSIONS: SessionsTotalsRow = {
+  total_sessions: 0,
+  home_only_sessions: 0,
+  multi_page_sessions: 0,
+  avg_pages: 0,
+};
+
 function asNumber(value: RawNumber): number {
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : 0;
@@ -54,6 +69,10 @@ function asNumber(value: RawNumber): number {
 
 function formatCount(value: RawNumber, locale: string): string {
   return new Intl.NumberFormat(locale).format(asNumber(value));
+}
+
+function formatAverage(value: RawNumber, locale: string): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(asNumber(value));
 }
 
 function formatDay(value: string, locale: string): string {
@@ -78,26 +97,29 @@ export default async function AdminAnalyticsPage({
   const t = await getTranslations({ locale, namespace: "adminAnalytics" });
   const tNav = await getTranslations({ locale, namespace: "nav" });
 
-  const [totalsRes, topRes, dayRes, hourRes, locationRes] = await Promise.all([
+  const [totalsRes, sessionsRes, topRes, dayRes, hourRes, locationRes] = await Promise.all([
     supabase.rpc("analytics_totals"),
+    supabase.rpc("analytics_sessions_totals"),
     supabase.rpc("analytics_top_posts", { limit_count: 10 }),
     supabase.rpc("analytics_by_day", { days: 30 }),
     supabase.rpc("analytics_by_hour"),
     supabase.rpc("analytics_by_location", { limit_count: 10 }),
   ]);
 
-  const errors = [totalsRes, topRes, dayRes, hourRes, locationRes]
+  const errors = [totalsRes, sessionsRes, topRes, dayRes, hourRes, locationRes]
     .map((result) => result.error?.message)
     .filter((message): message is string => Boolean(message));
   const hasError = errors.length > 0;
 
   const totals = ((totalsRes.data ?? [])[0] ?? EMPTY_TOTALS) as TotalsRow;
+  const sessions = ((sessionsRes.data ?? [])[0] ?? EMPTY_SESSIONS) as SessionsTotalsRow;
   const topPosts = (topRes.data ?? []) as TopPostRow[];
   const days = (dayRes.data ?? []) as DayRow[];
   const hours = (hourRes.data ?? []) as HourRow[];
   const locations = (locationRes.data ?? []) as LocationRow[];
 
   const totalViews = asNumber(totals.total_views);
+  const totalSessions = asNumber(sessions.total_sessions);
 
   return (
     <section className="space-y-8">
@@ -122,7 +144,7 @@ export default async function AdminAnalyticsPage({
         </div>
       ) : null}
 
-      {!hasError && totalViews === 0 ? (
+      {!hasError && totalViews === 0 && totalSessions === 0 ? (
         <div className="rounded-xl border border-dashed border-line bg-surface p-10 text-center">
           <p className="font-ui text-sm text-muted">{t("noData")}</p>
         </div>
@@ -149,6 +171,26 @@ export default async function AdminAnalyticsPage({
               value={formatCount(totals.unique_posts, locale)}
               icon={<BookIcon />}
             />
+            <StatCard
+              label={t("uniqueSessions")}
+              value={formatCount(sessions.total_sessions, locale)}
+              icon={<UsersIcon />}
+            />
+            <StatCard
+              label={t("homeOnlySessions")}
+              value={formatCount(sessions.home_only_sessions, locale)}
+              icon={<HomeIcon />}
+            />
+            <StatCard
+              label={t("avgPages")}
+              value={formatAverage(sessions.avg_pages, locale)}
+              icon={<ChartIcon />}
+            />
+            <StatCard
+              label={t("multiPageSessions")}
+              value={formatCount(sessions.multi_page_sessions, locale)}
+              icon={<LayersIcon />}
+            />
           </div>
 
           <section className="space-y-3">
@@ -162,6 +204,7 @@ export default async function AdminAnalyticsPage({
                     <tr>
                       <th className="p-3">{t("topPosts")}</th>
                       <th className="p-3">{t("views")}</th>
+                      <th className="p-3">{t("sessions")}</th>
                       <th className="p-3">{t("avg")}</th>
                       <th className="p-3">{t("total")}</th>
                     </tr>
@@ -179,6 +222,9 @@ export default async function AdminAnalyticsPage({
                           </span>
                         </td>
                         <td className="p-3">{formatCount(post.views, locale)}</td>
+                        <td className="p-3 text-muted">
+                          {formatCount(post.unique_sessions, locale)}
+                        </td>
                         <td className="p-3 text-muted">
                           {formatReadingMinutes(asNumber(post.avg_seconds))}
                         </td>
@@ -411,6 +457,64 @@ function BookIcon() {
     >
       <path d="M12 6.5C10.5 5 8.5 4.5 6 4.5V19c2.5 0 4.5.5 6 2 1.5-1.5 3.5-2 6-2V4.5c-2.5 0-4.5.5-6 2Z" />
       <path d="M12 6.5V21" />
+    </svg>
+  );
+}
+
+function UsersIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5"
+      aria-hidden="true"
+    >
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+function HomeIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5"
+      aria-hidden="true"
+    >
+      <path d="m3 10 9-7 9 7" />
+      <path d="M5 9v11h14V9" />
+      <path d="M9 20v-6h6v6" />
+    </svg>
+  );
+}
+
+function LayersIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5"
+      aria-hidden="true"
+    >
+      <path d="m12 2 9 5-9 5-9-5 9-5Z" />
+      <path d="m3 12 9 5 9-5" />
+      <path d="m3 17 9 5 9-5" />
     </svg>
   );
 }

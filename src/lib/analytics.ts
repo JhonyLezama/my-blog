@@ -1,7 +1,43 @@
 import { z } from "zod";
+import { locales } from "./i18n";
 
 /** Tope de duración de una lectura, en segundos (4 horas). */
 export const MAX_DURATION_SECONDS = 14400;
+
+/** Tipo de página medida por el tracker general. */
+export type PageType = "home" | "article" | "other";
+
+const IGNORED_ROUTE_PREFIXES = new Set(["admin", "auth", "api"]);
+
+/** Segmentos de una ruta sin locale, query ni hash. */
+function routeSegments(pathname: string): string[] {
+  const clean = pathname.split("?")[0]?.split("#")[0] ?? "";
+  const segments = clean.split("/").filter(Boolean);
+  if (segments.length > 0 && (locales as readonly string[]).includes(segments[0])) {
+    segments.shift();
+  }
+  return segments;
+}
+
+/** Clasifica una ruta como home, artículo u otra página. */
+export function classifyPageType(pathname: string): PageType {
+  const segments = routeSegments(pathname);
+  if (segments.length === 0) return "home";
+  if (segments[0] === "blog" && segments.length > 1) return "article";
+  return "other";
+}
+
+/**
+ * Indica si el tracker general debe medir esta ruta. Los artículos los mide su
+ * propio tracker (necesita `postId`/`postSlug`) y las rutas privadas o de API
+ * no se miden.
+ */
+export function shouldTrackPage(pathname: string): boolean {
+  const segments = routeSegments(pathname);
+  if (segments.length === 0) return true;
+  if (IGNORED_ROUTE_PREFIXES.has(segments[0])) return false;
+  return classifyPageType(pathname) !== "article";
+}
 
 /** Normaliza una duración a un entero entre 0 y `MAX_DURATION_SECONDS`. */
 export function capDurationSeconds(value: unknown): number {
@@ -39,17 +75,39 @@ export function parseGeoHeaders(headers: Headers): GeoHeaders {
   return { country, region, city };
 }
 
-export const trackStartSchema = z.object({
-  kind: z.literal("start"),
-  id: z.string().uuid(),
-  postId: z.string().uuid(),
-  postSlug: z.string().min(1).max(200),
-  locale: z.enum(["es", "en"]),
-  path: z.string().startsWith("/").max(512),
-  startedAt: z.string().datetime(),
-  lat: z.number().min(-90).max(90).optional(),
-  lng: z.number().min(-180).max(180).optional(),
-});
+export const pageTypeSchema = z.enum(["home", "article", "other"]);
+
+export const trackStartSchema = z
+  .object({
+    kind: z.literal("start"),
+    id: z.string().uuid(),
+    sessionId: z.string().uuid(),
+    pageType: pageTypeSchema,
+    postId: z.string().uuid().optional(),
+    postSlug: z.string().min(1).max(200).optional(),
+    locale: z.enum(["es", "en"]),
+    path: z.string().startsWith("/").max(512),
+    startedAt: z.string().datetime(),
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.pageType !== "article") return;
+    if (!value.postId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["postId"],
+        message: "postId es obligatorio para artículos",
+      });
+    }
+    if (!value.postSlug) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["postSlug"],
+        message: "postSlug es obligatorio para artículos",
+      });
+    }
+  });
 
 export const trackEndSchema = z.object({
   kind: z.literal("end"),
@@ -64,6 +122,48 @@ export const trackPayloadSchema = z.discriminatedUnion("kind", [
 
 export function parseTrackPayload(input: unknown) {
   return trackPayloadSchema.safeParse(input);
+}
+
+export interface PageViewStartRow {
+  id: string;
+  session_id: string;
+  page_type: PageType;
+  post_id: string | null;
+  post_slug: string | null;
+  locale: string;
+  path: string;
+  started_at: string;
+  duration_seconds: number;
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  lat: number | null;
+  lng: number | null;
+  location_source: "browser" | "ip";
+}
+
+/** Convierte un payload de inicio validado en la fila que se guarda en `page_views`. */
+export function buildPageViewInsert(
+  data: z.infer<typeof trackStartSchema>,
+  geo: GeoHeaders
+): PageViewStartRow {
+  return {
+    id: data.id,
+    session_id: data.sessionId,
+    page_type: data.pageType,
+    post_id: data.postId ?? null,
+    post_slug: data.postSlug ?? null,
+    locale: data.locale,
+    path: data.path,
+    started_at: data.startedAt,
+    duration_seconds: 0,
+    country: geo.country,
+    region: geo.region,
+    city: geo.city,
+    lat: data.lat ?? null,
+    lng: data.lng ?? null,
+    location_source: data.lat != null && data.lng != null ? "browser" : "ip",
+  };
 }
 
 /** Formatea una duración en segundos como minutos legibles (p. ej. `1.5 min`). */

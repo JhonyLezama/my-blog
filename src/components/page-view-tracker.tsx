@@ -1,52 +1,18 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "@/i18n/navigation";
+import { classifyPageType, shouldTrackPage, type PageType } from "@/lib/analytics";
+import { createId, getOrCreateSessionId } from "@/lib/analytics-session";
 
 /** Tope de duración de una lectura, en segundos (4 horas). */
 const MAX_DURATION_SECONDS = 14400;
 const TRACK_ENDPOINT = "/api/analytics/track";
 
-interface ArticleTrackerProps {
-  postId: string;
-  postSlug: string;
+interface PageViewTrackerProps {
   locale: string;
-}
-
-/** UUID v4 válido a partir del reloj y valores aleatorios, para navegadores sin `randomUUID`. */
-function createId(): string {
-  try {
-    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-      return crypto.randomUUID();
-    }
-  } catch {
-    // Continúa con el respaldo manual.
-  }
-
-  const bytes = new Uint8Array(16);
-  try {
-    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
-      crypto.getRandomValues(bytes);
-    } else {
-      for (let i = 0; i < bytes.length; i += 1) {
-        bytes[i] = Math.floor(Math.random() * 256);
-      }
-    }
-  } catch {
-    for (let i = 0; i < bytes.length; i += 1) {
-      bytes[i] = Math.floor(Math.random() * 256);
-    }
-  }
-
-  const now = Date.now();
-  bytes[0] = (now >>> 24) & 0xff;
-  bytes[1] = (now >>> 16) & 0xff;
-  bytes[2] = (now >>> 8) & 0xff;
-  bytes[3] = now & 0xff;
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  postId?: string;
+  postSlug?: string;
 }
 
 function postJson(payload: unknown, useBeacon: boolean): void {
@@ -71,10 +37,24 @@ function postJson(payload: unknown, useBeacon: boolean): void {
   }
 }
 
-export function ArticleTracker({ postId, postSlug, locale }: ArticleTrackerProps) {
+/**
+ * Mide una página. Con `postId`/`postSlug` mide un artículo; sin ellos, el
+ * tracker general mide home y páginas de contenido, y deja los artículos y las
+ * rutas privadas a sus componentes correspondientes.
+ */
+export function PageViewTracker({ locale, postId, postSlug }: PageViewTrackerProps) {
+  const pathname = usePathname();
+
   useEffect(() => {
+    const hasPostMetadata = Boolean(postId && postSlug);
+    if (!hasPostMetadata && !shouldTrackPage(pathname)) return;
+
+    const pageType: PageType = hasPostMetadata ? "article" : classifyPageType(pathname);
+    if (pageType === "article" && !hasPostMetadata) return;
+
     try {
       const id = createId();
+      const sessionId = getOrCreateSessionId(window.sessionStorage);
       const startedAt = new Date().toISOString();
       const path = window.location.pathname;
 
@@ -126,13 +106,15 @@ export function ArticleTracker({ postId, postSlug, locale }: ArticleTrackerProps
       document.addEventListener("visibilitychange", handleVisibilityChange);
       window.addEventListener("pagehide", handlePageHide);
 
-      // El inicio se envía de inmediato para no perder lecturas cortas ni
+      // El inicio se envía de inmediato para no perder visitas cortas ni
       // competir con el cierre de la página. La geolocalización precisa es
       // best-effort según producto; la ubicación por IP sigue disponible.
       postJson(
         {
           kind: "start",
           id,
+          sessionId,
+          pageType,
           postId,
           postSlug,
           locale,
@@ -154,7 +136,7 @@ export function ArticleTracker({ postId, postSlug, locale }: ArticleTrackerProps
     } catch {
       return;
     }
-  }, [postId, postSlug, locale]);
+  }, [postId, postSlug, locale, pathname]);
 
   return null;
 }

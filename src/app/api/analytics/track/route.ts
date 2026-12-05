@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  buildPageViewInsert,
   capDurationSeconds,
   parseGeoHeaders,
   parseTrackPayload,
@@ -30,22 +31,9 @@ export async function POST(request: Request) {
 
     if (data.kind === "start") {
       const geo = parseGeoHeaders(request.headers);
-      const { error: dbError } = await admin.from("page_views").insert({
-        id: data.id,
-        post_id: data.postId,
-        post_slug: data.postSlug,
-        locale: data.locale,
-        path: data.path,
-        started_at: data.startedAt,
-        duration_seconds: 0,
-        country: geo.country,
-        region: geo.region,
-        city: geo.city,
-        lat: data.lat ?? null,
-        lng: data.lng ?? null,
-        location_source:
-          data.lat != null && data.lng != null ? "browser" : "ip",
-      });
+      const { error: dbError } = await admin
+        .from("page_views")
+        .insert(buildPageViewInsert(data, geo));
 
       if (dbError) {
         console.error("[analytics] No se pudo registrar el inicio de vista", dbError);

@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 import { NewsletterFooter } from "@/components/newsletter-footer";
 import { SocialLinks } from "@/components/social-links";
 import { AccessToast } from "@/components/access-toast";
+import { PageViewTracker } from "@/components/page-view-tracker";
 import { isLocale, locales } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { fetchSiteBranding } from "@/lib/branding";
@@ -81,6 +82,7 @@ export default async function LocaleLayout({
       >
         <ThemeProvider>
           <NextIntlClientProvider messages={messages}>
+            <PageViewTracker locale={locale} />
             <SiteHeader logoUrl={branding.logoUrl} isAdmin={isAdmin} isAuthenticated={Boolean(user)} />
             <main className="mx-auto max-w-5xl px-5 py-10">{children}</main>
             <Suspense fallback={null}>
