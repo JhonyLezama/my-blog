@@ -3,9 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { articleInputSchema, type ArticleInput } from "@/lib/admin-validation";
+import { blocksToSafeHtml } from "@/lib/editor/blocks";
 import { sanitizeArticleHtml } from "@/lib/editor/sanitize";
 import { readingMinutes } from "@/lib/reading-time";
 import { uniqueSlug } from "@/lib/slug";
+import {
+  translateArticleDraft,
+  type TranslatedArticleDraft,
+} from "@/lib/translation/blocknote-translator";
+import type { Locale } from "@/lib/i18n";
 
 export type SaveMode = "keep" | "draft" | "published" | "scheduled" | "archived";
 export type FieldErrors = Record<string, string>;
@@ -215,6 +221,177 @@ export async function deleteArticle(
     return {
       ok: false,
       error: caught instanceof Error ? caught.message : "Error inesperado",
+    };
+  }
+}
+
+export type TranslateDraftResult =
+  | { ok: true; translation: TranslatedArticleDraft }
+  | { ok: false; error: string };
+
+export async function translateArticleDraftAction(input: {
+  postId?: string;
+  sourceLocale: Locale;
+  targetLocale: Locale;
+  title: string;
+  excerpt?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  contentJson: unknown;
+}): Promise<TranslateDraftResult> {
+  try {
+    if (input.sourceLocale === input.targetLocale) {
+      return { ok: false, error: "El idioma origen y destino deben ser distintos." };
+    }
+    if (!input.title || input.title.trim().length < 3) {
+      return {
+        ok: false,
+        error: "Escribe primero un título de al menos 3 caracteres antes de traducir.",
+      };
+    }
+
+    const { supabase } = await requireAdmin();
+
+    const translated = await translateArticleDraft(
+      {
+        title: input.title,
+        excerpt: input.excerpt,
+        seoTitle: input.seoTitle,
+        seoDescription: input.seoDescription,
+        contentJson: input.contentJson,
+      },
+      {
+        sourceLocale: input.sourceLocale,
+        targetLocale: input.targetLocale,
+      }
+    );
+
+    const { data: existingSlugs } = await supabase
+      .from("post_translations")
+      .select("slug, post_id")
+      .eq("locale", input.targetLocale);
+
+    const taken = ((existingSlugs ?? []) as Array<{ slug: string; post_id: string }>)
+      .filter((row) => row.post_id !== input.postId)
+      .map((row) => row.slug);
+
+    translated.slug = uniqueSlug(translated.slug, taken);
+
+    return { ok: true, translation: translated };
+  } catch (caught) {
+    return {
+      ok: false,
+      error: caught instanceof Error ? caught.message : "No se pudo traducir el artículo.",
+    };
+  }
+}
+
+export type TranslateExistingResult =
+  | { ok: true; title: string; slug: string; locale: Locale }
+  | { ok: false; error: string };
+
+export async function translateExistingArticleAction(input: {
+  postId: string;
+  sourceLocale?: Locale;
+  targetLocale?: Locale;
+}): Promise<TranslateExistingResult> {
+  try {
+    const sourceLocale: Locale = input.sourceLocale ?? "es";
+    const targetLocale: Locale = input.targetLocale ?? "en";
+
+    if (!input.postId || typeof input.postId !== "string") {
+      return { ok: false, error: "ID de artículo no válido" };
+    }
+    if (sourceLocale === targetLocale) {
+      return { ok: false, error: "El idioma origen y destino deben ser distintos." };
+    }
+
+    const { supabase } = await requireAdmin();
+
+    const { data: translations, error: fetchError } = await supabase
+      .from("post_translations")
+      .select(
+        "locale, title, slug, excerpt, content_json, seo_title, seo_description, is_published"
+      )
+      .eq("post_id", input.postId);
+
+    if (fetchError) {
+      return { ok: false, error: fetchError.message };
+    }
+
+    const rows = (translations ?? []) as Array<{
+      locale: string;
+      title: string;
+      slug: string;
+      excerpt: string | null;
+      content_json: unknown;
+      seo_title: string | null;
+      seo_description: string | null;
+      is_published: boolean;
+    }>;
+
+    const sourceRow = rows.find((row) => row.locale === sourceLocale);
+    if (!sourceRow || sourceRow.title.trim().length < 3) {
+      return {
+        ok: false,
+        error: `No hay contenido suficiente en ${sourceLocale.toUpperCase()} para traducir.`,
+      };
+    }
+
+    const translated = await translateArticleDraft(
+      {
+        title: sourceRow.title,
+        excerpt: sourceRow.excerpt,
+        seoTitle: sourceRow.seo_title,
+        seoDescription: sourceRow.seo_description,
+        contentJson: sourceRow.content_json,
+      },
+      { sourceLocale, targetLocale }
+    );
+
+    const { data: existingSlugs } = await supabase
+      .from("post_translations")
+      .select("slug, post_id")
+      .eq("locale", targetLocale);
+
+    const taken = ((existingSlugs ?? []) as Array<{ slug: string; post_id: string }>)
+      .filter((row) => row.post_id !== input.postId)
+      .map((row) => row.slug);
+
+    const slug = uniqueSlug(translated.slug, taken);
+    const contentHtml = blocksToSafeHtml(translated.contentJson);
+    const minutes = readingMinutes(contentHtml);
+
+    const { error: upsertError } = await supabase
+      .from("post_translations")
+      .upsert(
+        {
+          post_id: input.postId,
+          locale: targetLocale,
+          title: translated.title,
+          slug,
+          excerpt: translated.excerpt || null,
+          content_json: translated.contentJson,
+          content_html: contentHtml,
+          seo_title: translated.seoTitle || null,
+          seo_description: translated.seoDescription || null,
+          reading_minutes: minutes,
+          is_published: sourceRow.is_published,
+        },
+        { onConflict: "post_id,locale" }
+      );
+
+    if (upsertError) {
+      return { ok: false, error: upsertError.message };
+    }
+
+    revalidatePublic();
+    revalidatePath(`/${targetLocale}/blog/${slug}`);
+    return { ok: true, title: translated.title, slug, locale: targetLocale };
+  } catch (caught) {
+    return {
+      ok: false,
+      error: caught instanceof Error ? caught.message : "No se pudo traducir el artículo.",
     };
   }
 }

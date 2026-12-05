@@ -4,7 +4,10 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { deleteArticle } from "@/app/[locale]/admin/articles/actions";
+import {
+  deleteArticle,
+  translateExistingArticleAction,
+} from "@/app/[locale]/admin/articles/actions";
 
 export interface ArticleRow {
   id: string;
@@ -34,8 +37,10 @@ export function ArticlesAdmin({ locale, rows }: ArticlesAdminProps) {
   const [activeFilter, setActiveFilter] = useState<(typeof STATUS_FILTERS)[number]>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [translatingId, setTranslatingId] = useState<string | null>(null);
   const [articleToDelete, setArticleToDelete] = useState<ArticleRow | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const filteredRows = useMemo(() => {
@@ -56,7 +61,33 @@ export function ArticlesAdmin({ locale, rows }: ArticlesAdminProps) {
 
   const handleDelete = (article: ArticleRow) => {
     setError(null);
+    setNotice(null);
     setArticleToDelete(article);
+  };
+
+  const handleTranslate = (
+    postId: string,
+    sourceLocale: "es" | "en",
+    targetLocale: "es" | "en"
+  ) => {
+    setError(null);
+    setNotice(null);
+    setTranslatingId(postId);
+
+    startTransition(async () => {
+      const result = await translateExistingArticleAction({
+        postId,
+        sourceLocale,
+        targetLocale,
+      });
+      setTranslatingId(null);
+      if (!result.ok) {
+        setError(result.error);
+      } else {
+        setNotice(t("translateBatchSuccess"));
+        router.refresh();
+      }
+    });
   };
 
   const confirmDelete = () => {
@@ -111,6 +142,12 @@ export function ArticlesAdmin({ locale, rows }: ArticlesAdminProps) {
         </div>
       )}
 
+      {notice && (
+        <div className="rounded-lg border border-olive/30 bg-olive/10 p-4 font-ui text-sm text-olive">
+          {notice}
+        </div>
+      )}
+
       {/* Filtros por estado y buscador */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <nav className="flex flex-wrap gap-2 font-ui text-xs sm:text-sm">
@@ -150,10 +187,27 @@ export function ArticlesAdmin({ locale, rows }: ArticlesAdminProps) {
       ) : (
         <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
           {filteredRows.map((row) => {
+            const hasEs = Boolean(
+              row.post_translations?.some(
+                (item) => item.locale === "es" && item.title.trim().length > 0
+              )
+            );
+            const hasEn = Boolean(
+              row.post_translations?.some(
+                (item) => item.locale === "en" && item.title.trim().length > 0
+              )
+            );
             const translation =
               row.post_translations?.find((item) => item.locale === locale) ??
               row.post_translations?.[0];
             const isRowDeleting = deletingId === row.id && isPending;
+            const isRowTranslating = translatingId === row.id && isPending;
+            const missingTarget =
+              hasEs && !hasEn
+                ? { source: "es" as const, target: "en" as const, label: t("translateToEn") }
+                : hasEn && !hasEs
+                  ? { source: "en" as const, target: "es" as const, label: t("translateFromEn") }
+                  : null;
 
             return (
               <li
@@ -169,6 +223,13 @@ export function ArticlesAdmin({ locale, rows }: ArticlesAdminProps) {
                       )}`}
                     >
                       {t.has(row.status) ? t(row.status) : row.status}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 font-ui text-[10px] font-medium uppercase tracking-wider text-muted">
+                      <span className={hasEs ? "text-olive" : "opacity-40"}>ES</span>
+                      <span>·</span>
+                      <span className={hasEn ? "text-olive" : "text-terracotta"}>
+                        {hasEn ? "EN" : t("translatePendingBadge")}
+                      </span>
                     </span>
                   </div>
                   <p className="font-ui text-xs text-muted">
@@ -189,6 +250,19 @@ export function ArticlesAdmin({ locale, rows }: ArticlesAdminProps) {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
+                  {missingTarget && (
+                    <button
+                      type="button"
+                      disabled={isRowTranslating || isRowDeleting}
+                      onClick={() =>
+                        handleTranslate(row.id, missingTarget.source, missingTarget.target)
+                      }
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-olive/40 bg-olive/10 px-3 font-ui text-xs font-medium text-olive transition-colors hover:bg-olive hover:text-white disabled:opacity-50 sm:h-9"
+                    >
+                      <span>{isRowTranslating ? t("translating") : missingTarget.label}</span>
+                    </button>
+                  )}
+
                   <Link
                     href={`/admin/articles/${row.id}`}
                     title={t("edit")}

@@ -175,7 +175,17 @@
                           "audioTooLarge":  "El archivo de audio supera el límite de 50 MB.",
                           "audioUploadError":  "No se pudo subir el archivo de audio.",
                           "audioRemove":  "Quitar audio",
-                          "clearDate":  "Limpiar"
+                          "clearDate":  "Limpiar",
+                          "translateToEn":  "Traducir a EN",
+                          "translateFromEs":  "Traducir desde ES",
+                          "translateFromEn":  "Traducir desde EN",
+                          "translating":  "Traduciendo…",
+                          "translatedSuccess":  "Traducción lista ({locale}). Revisa y guarda.",
+                          "translateMissingSource":  "Escribe primero un título de al menos 3 caracteres en {locale}.",
+                          "translateOverwriteTitle":  "Reemplazar traducción existente",
+                          "translateOverwriteConfirm":  "La versión en {locale} ya tiene contenido. ¿Deseas sobrescribirla con la traducción automática de DeepL?",
+                          "translatePendingBadge":  "Sin EN",
+                          "translateBatchSuccess":  "Artículo traducido al inglés y guardado."
                       },
     "comments":  {
                      "title":  "Comentarios",

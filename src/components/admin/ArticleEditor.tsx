@@ -15,8 +15,10 @@ import type { ArticleInput } from "@/lib/admin-validation";
 import {
   deleteArticle,
   saveArticle,
+  translateArticleDraftAction,
   type SaveMode,
 } from "@/app/[locale]/admin/articles/actions";
+import { blocksToSafeHtml } from "@/lib/editor/blocks";
 import { editorSchema } from "./editor-blocks";
 import { ArticleView } from "@/components/ArticleView";
 import { buildPreviewProps } from "@/lib/editor/preview";
@@ -77,6 +79,13 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
 
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const [translating, setTranslating] = useState(false);
+  const [translateNotice, setTranslateNotice] = useState<string | null>(null);
+  const [confirmTranslate, setConfirmTranslate] = useState<{
+    sourceLocale: EditorLocale;
+    targetLocale: EditorLocale;
+  } | null>(null);
 
   const [activeTab, setActiveTab] = useState<"content" | "seo" | "media">("content");
   const [openMenu, setOpenMenu] = useState<"insert" | "media" | "actions" | null>(null);
@@ -279,6 +288,117 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
       ...current,
       [activeLocale]: { ...current[activeLocale], [field]: value },
     }));
+  }
+
+  const getTranslationPair = (): {
+    sourceLocale: EditorLocale;
+    targetLocale: EditorLocale;
+    label: string;
+  } => {
+    if (activeLocale === "en") {
+      return {
+        sourceLocale: "es",
+        targetLocale: "en",
+        label: t("translateFromEs"),
+      };
+    }
+    if (translations.es.title.trim().length < 3 && translations.en.title.trim().length >= 3) {
+      return {
+        sourceLocale: "en",
+        targetLocale: "es",
+        label: t("translateFromEn"),
+      };
+    }
+    return {
+      sourceLocale: "es",
+      targetLocale: "en",
+      label: t("translateToEn"),
+    };
+  };
+
+  async function executeTranslation(
+    sourceLocale: EditorLocale,
+    targetLocale: EditorLocale
+  ) {
+    const snapshot = snapshotWithEditor(translations);
+    const sourceItem = snapshot[sourceLocale];
+    if (sourceItem.title.trim().length < 3) {
+      setSaveState("error");
+      setSaveError(t("translateMissingSource", { locale: sourceLocale.toUpperCase() }));
+      return;
+    }
+
+    setTranslating(true);
+    setTranslateNotice(null);
+    setSaveError(null);
+    setConfirmTranslate(null);
+
+    const result = await translateArticleDraftAction({
+      postId: articleId || undefined,
+      sourceLocale,
+      targetLocale,
+      title: sourceItem.title,
+      excerpt: sourceItem.excerpt,
+      seoTitle: sourceItem.seoTitle,
+      seoDescription: sourceItem.seoDescription,
+      contentJson: sourceItem.contentJson,
+    });
+
+    setTranslating(false);
+
+    if (!result.ok) {
+      setSaveState("error");
+      setSaveError(result.error);
+      return;
+    }
+
+    const translated = result.translation;
+    const fallbackHtml = blocksToSafeHtml(translated.contentJson);
+    let nextHtml = fallbackHtml;
+
+    if (activeLocale === targetLocale) {
+      editor.replaceBlocks(editor.document, toBlocks(translated.contentJson));
+      nextHtml = editor.blocksToHTMLLossy() || fallbackHtml;
+    }
+
+    setTranslations((current) => ({
+      ...current,
+      [targetLocale]: {
+        ...current[targetLocale],
+        locale: targetLocale,
+        title: translated.title,
+        slug: translated.slug,
+        excerpt: translated.excerpt,
+        seoTitle: translated.seoTitle,
+        seoDescription: translated.seoDescription,
+        contentJson: translated.contentJson,
+        contentHtml: nextHtml,
+      },
+    }));
+
+    if (activeLocale !== targetLocale) {
+      setActiveLocale(targetLocale);
+    }
+
+    setSaveState("idle");
+    setTranslateNotice(t("translatedSuccess", { locale: targetLocale.toUpperCase() }));
+  }
+
+  function handleTranslateClick() {
+    const { sourceLocale, targetLocale } = getTranslationPair();
+    const snapshot = snapshotWithEditor(translations);
+    if (snapshot[sourceLocale].title.trim().length < 3) {
+      setSaveState("error");
+      setSaveError(t("translateMissingSource", { locale: sourceLocale.toUpperCase() }));
+      return;
+    }
+
+    if (snapshot[targetLocale].title.trim().length > 0) {
+      setConfirmTranslate({ sourceLocale, targetLocale });
+      return;
+    }
+
+    void executeTranslation(sourceLocale, targetLocale);
   }
 
   function addCustomBlock(type: "verse" | "health" | "video") {
@@ -498,6 +618,11 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
           </div>
         </div>
         <div className="flex items-center gap-2 font-ui text-xs">
+          {translateNotice && (
+            <span className="rounded-full border border-olive/30 bg-olive/10 px-3 py-1 text-olive">
+              {translateNotice}
+            </span>
+          )}
           {saveState === "saving" && (
             <span className="rounded-full border border-line bg-surface px-3 py-1 text-muted">
               {t("saving")}
@@ -518,42 +643,70 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
 
       {/* Barra superior de pestañas: Idioma + Secciones */}
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-2 sm:flex-row sm:items-center sm:justify-between">
-        {/* Tabs de idioma */}
-        <div
-          className="grid grid-cols-2 gap-1 rounded-lg bg-background/60 p-1 sm:inline-flex"
-          role="tablist"
-          aria-label="Idioma"
-        >
-          {(["es", "en"] as const).map((locale) => {
-            const isActive = activeLocale === locale;
-            const hasTitle = translations[locale].title.trim().length > 0;
-            return (
-              <button
-                key={locale}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => {
-                  capture();
-                  setActiveLocale(locale);
-                }}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-1.5 font-ui text-xs font-medium transition-colors sm:text-sm ${
-                  isActive
-                    ? "bg-olive text-white shadow-sm"
-                    : "text-muted hover:text-ink"
-                }`}
-              >
-                <span>{locale.toUpperCase()}</span>
-                {hasTitle && (
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      isActive ? "bg-white/80" : "bg-olive"
-                    }`}
-                  />
-                )}
-              </button>
-            );
-          })}
+        {/* Tabs de idioma + botón DeepL */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="grid flex-1 grid-cols-2 gap-1 rounded-lg bg-background/60 p-1 sm:inline-flex sm:flex-none"
+            role="tablist"
+            aria-label="Idioma"
+          >
+            {(["es", "en"] as const).map((locale) => {
+              const isActive = activeLocale === locale;
+              const hasTitle = translations[locale].title.trim().length > 0;
+              return (
+                <button
+                  key={locale}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    capture();
+                    setActiveLocale(locale);
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-1.5 font-ui text-xs font-medium transition-colors sm:text-sm ${
+                    isActive
+                      ? "bg-olive text-white shadow-sm"
+                      : "text-muted hover:text-ink"
+                  }`}
+                >
+                  <span>{locale.toUpperCase()}</span>
+                  {hasTitle && (
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isActive ? "bg-white/80" : "bg-olive"
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleTranslateClick}
+            disabled={translating || saveState === "saving"}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-olive/40 bg-olive/10 px-3 py-1.5 font-ui text-xs font-medium text-olive transition-colors hover:bg-olive hover:text-white disabled:opacity-50 sm:text-sm"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={`h-3.5 w-3.5 ${translating ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            >
+              <path d="m5 8 6 6" />
+              <path d="m4 14 6-6 2-3" />
+              <path d="M2 5h12" />
+              <path d="M7 2h1" />
+              <path d="m22 22-5-10-5 10" />
+              <path d="M14 18h6" />
+            </svg>
+            <span>{translating ? t("translating") : getTranslationPair().label}</span>
+          </button>
         </div>
 
         {/* Tabs de sección */}
@@ -1236,6 +1389,48 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
               }`}
             >
               <ArticleView {...previewProps} onBack={() => setPreviewOpen(false)} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmTranslate && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-line bg-surface p-6 shadow-xl">
+            <h2 className="font-display text-xl text-ink">
+              {t("translateOverwriteTitle")}
+            </h2>
+            <p className="font-ui text-sm leading-relaxed text-muted">
+              {t("translateOverwriteConfirm", {
+                locale: confirmTranslate.targetLocale.toUpperCase(),
+              })}
+            </p>
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmTranslate(null)}
+                disabled={translating}
+                className="rounded-full border border-line px-4 py-2 font-ui text-sm text-muted hover:border-olive hover:text-ink disabled:opacity-50"
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void executeTranslation(
+                    confirmTranslate.sourceLocale,
+                    confirmTranslate.targetLocale
+                  )
+                }
+                disabled={translating}
+                className="rounded-full bg-olive px-5 py-2 font-ui text-sm text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {translating ? t("translating") : t("confirm")}
+              </button>
             </div>
           </div>
         </div>

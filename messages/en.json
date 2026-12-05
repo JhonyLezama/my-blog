@@ -175,7 +175,17 @@
                           "audioTooLarge":  "Audio file exceeds the 50 MB limit.",
                           "audioUploadError":  "Could not upload the audio file.",
                           "audioRemove":  "Remove audio",
-                          "clearDate":  "Clear"
+                          "clearDate":  "Clear",
+                          "translateToEn":  "Translate to EN",
+                          "translateFromEs":  "Translate from ES",
+                          "translateFromEn":  "Translate from EN",
+                          "translating":  "Translating…",
+                          "translatedSuccess":  "Translation ready ({locale}). Review and save.",
+                          "translateMissingSource":  "Enter a title of at least 3 characters in {locale} first.",
+                          "translateOverwriteTitle":  "Replace existing translation",
+                          "translateOverwriteConfirm":  "The {locale} version already has content. Do you want to overwrite it with DeepL's automatic translation?",
+                          "translatePendingBadge":  "No EN",
+                          "translateBatchSuccess":  "Article translated to English and saved."
                       },
     "comments":  {
                      "title":  "Comments",

@@ -8,6 +8,7 @@ import { resolveSiteOrigin } from "@/lib/site-url";
 import { isPubliclyVisible, publicVisibilityQuery } from "@/lib/posts-visibility";
 import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
 import { ArticleView } from "@/components/ArticleView";
+import { SetLocaleAlternates } from "@/components/locale-alternates";
 import { PageViewTracker } from "@/components/page-view-tracker";
 import { RelatedPosts } from "@/components/related-posts";
 import { CommentsSection } from "@/components/comments-section";
@@ -16,6 +17,12 @@ import { fetchReactionCounts, fetchViewerReactions } from "@/lib/reactions";
 import { fetchRelatedPosts } from "@/lib/related-posts";
 import { fetchAuthorProfile } from "@/lib/authors";
 import { resolveAudioUrl } from "@/lib/media";
+import {
+  buildArticleOgImageUrl,
+  buildPostMetadata,
+  computeOgVersion,
+  resolveArticleOgImageCandidates,
+} from "@/lib/og";
 
 export const revalidate = 60;
 
@@ -32,7 +39,7 @@ export async function generateMetadata({
   const { data } = await supabase
     .from("post_translations")
     .select(
-      "title, excerpt, seo_title, seo_description, slug, posts!inner(status, published_at)"
+      "post_id, title, excerpt, content_html, seo_title, seo_description, og_image_path, slug, posts!inner(status, published_at, updated_at, cover_path)"
     )
     .eq("locale", locale)
     .eq("slug", slug)
@@ -43,21 +50,83 @@ export async function generateMetadata({
 
   if (!data) return {};
 
-  return {
-    title: data.seo_title || data.title,
-    description: data.seo_description || data.excerpt || undefined,
-    alternates: {
-      canonical: `/${locale}/blog/${data.slug}`,
-      languages: { es: `/es/blog/${data.slug}`, en: `/en/blog/${data.slug}` },
-    },
-    openGraph: {
-      type: "article",
-      locale: locale === "es" ? "es_ES" : "en_US",
-      title: data.seo_title || data.title,
-      description: data.seo_description || data.excerpt || undefined,
-      url: `/${locale}/blog/${data.slug}`,
-    },
+  const metaRow = data as unknown as {
+    post_id: string;
+    title: string;
+    excerpt: string | null;
+    content_html: string;
+    seo_title: string | null;
+    seo_description: string | null;
+    og_image_path: string | null;
+    slug: string;
+    posts: {
+      status: string;
+      published_at: string | null;
+      updated_at: string | null;
+      cover_path: string | null;
+    };
   };
+
+  if (
+    !isPubliclyVisible({
+      status: metaRow.posts.status,
+      publishedAt: metaRow.posts.published_at,
+    })
+  ) {
+    return {};
+  }
+
+  const otherLocale = locale === "es" ? "en" : "es";
+  const { data: siblingRow } = await supabase
+    .from("post_translations")
+    .select("slug")
+    .eq("post_id", metaRow.post_id)
+    .eq("locale", otherLocale)
+    .eq("is_published", true)
+    .maybeSingle();
+
+  const alternateSlugs = {
+    [locale]: metaRow.slug,
+    ...(siblingRow?.slug ? { [otherLocale]: siblingRow.slug } : {}),
+  } as Partial<Record<"es" | "en", string>>;
+
+  const requestHeaders = await headers();
+  const siteOrigin = resolveSiteOrigin({
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    host: requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"),
+    protocol: requestHeaders.get("x-forwarded-proto"),
+  });
+
+  const title = metaRow.seo_title || metaRow.title;
+  const candidates = resolveArticleOgImageCandidates({
+    baseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    ogImagePath: metaRow.og_image_path,
+    coverPath: metaRow.posts.cover_path,
+    contentHtml: metaRow.content_html,
+  });
+  const version = computeOgVersion({
+    updatedAt: metaRow.posts.updated_at,
+    publishedAt: metaRow.posts.published_at,
+    title,
+    imageUrl: candidates[0] ?? null,
+  });
+  const ogImageUrl = buildArticleOgImageUrl({
+    siteOrigin,
+    locale,
+    slug: metaRow.slug,
+    version,
+  });
+
+  return buildPostMetadata({
+    locale,
+    slug: metaRow.slug,
+    alternateSlugs,
+    siteOrigin,
+    title,
+    description: metaRow.seo_description || metaRow.excerpt || undefined,
+    publishedAt: metaRow.posts.published_at,
+    ogImageUrl,
+  });
 }
 
 export default async function PostPage({
@@ -73,8 +142,8 @@ export default async function PostPage({
   const { data } = await supabase
     .from("post_translations")
     .select(
-      `title, excerpt, content_html, seo_title, seo_description, reading_minutes,
-       posts!inner(id, author_id, category_id, status, published_at, audio_path, audio_title,
+      `title, excerpt, content_html, seo_title, seo_description, og_image_path, reading_minutes,
+       posts!inner(id, author_id, category_id, status, published_at, updated_at, cover_path, audio_path, audio_title,
          categories(slug, name_es, name_en))`
     )
     .eq("locale", locale)
@@ -95,17 +164,34 @@ export default async function PostPage({
     title: string;
     excerpt: string | null;
     content_html: string;
+    seo_title: string | null;
+    og_image_path: string | null;
     reading_minutes: number;
     posts: {
       id: string;
       author_id: string;
       published_at: string | null;
+      updated_at: string | null;
+      cover_path: string | null;
       category_id: string | null;
       audio_path?: string | null;
       audio_title?: string | null;
       categories: { slug: string; name_es: string; name_en: string } | null;
     };
   };
+
+  const otherLocale = locale === "es" ? "en" : "es";
+  const { data: siblingTranslation } = await supabase
+    .from("post_translations")
+    .select("slug")
+    .eq("post_id", post.posts.id)
+    .eq("locale", otherLocale)
+    .eq("is_published", true)
+    .maybeSingle();
+
+  const alternateLinks = siblingTranslation?.slug
+    ? { [otherLocale]: `/blog/${siblingTranslation.slug}` }
+    : {};
 
   const author = await fetchAuthorProfile(supabase, post.posts.author_id);
   const audioUrl = resolveAudioUrl(
@@ -153,17 +239,6 @@ export default async function PostPage({
     // Sin reacciones no hay degradación visible del hilo.
   }
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: post.title,
-    description: post.excerpt ?? undefined,
-    datePublished: post.posts?.published_at ?? undefined,
-    inLanguage: locale,
-    articleSection: categoryName ?? undefined,
-    author: { "@type": "Person", name: author?.name || "Aliento" },
-  };
-
   const requestHeaders = await headers();
   const siteOrigin = resolveSiteOrigin({
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
@@ -171,8 +246,40 @@ export default async function PostPage({
     protocol: requestHeaders.get("x-forwarded-proto"),
   });
 
+  const ogCandidates = resolveArticleOgImageCandidates({
+    baseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    ogImagePath: post.og_image_path,
+    coverPath: post.posts.cover_path,
+    contentHtml: post.content_html,
+  });
+  const ogVersion = computeOgVersion({
+    updatedAt: post.posts.updated_at,
+    publishedAt: post.posts.published_at,
+    title: post.seo_title || post.title,
+    imageUrl: ogCandidates[0] ?? null,
+  });
+  const ogImageUrl = buildArticleOgImageUrl({
+    siteOrigin,
+    locale,
+    slug,
+    version: ogVersion,
+  });
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.excerpt ?? undefined,
+    image: ogImageUrl,
+    datePublished: post.posts?.published_at ?? undefined,
+    inLanguage: locale,
+    articleSection: categoryName ?? undefined,
+    author: { "@type": "Person", name: author?.name || "Aliento" },
+  };
+
   return (
     <>
+      <SetLocaleAlternates alternates={alternateLinks} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
