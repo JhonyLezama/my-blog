@@ -34,7 +34,14 @@
                  "searchPlaceholder":  "Buscar artículos…",
                  "searchEmpty":  "No se encontraron artículos para tu búsqueda.",
                  "showMorePosts":  "Ver más entradas ({count})",
-                 "showLessPosts":  "Ver menos"
+                 "showLessPosts":  "Ver menos",
+                 "continueTitle":  "Continúa donde lo dejaste",
+                 "continueClear":  "Limpiar",
+                 "continueRemove":  "Quitar de recientes",
+                 "continueProgress":  "{progress}% leído",
+                 "continueCompleted":  "Leído",
+                 "continueStarted":  "Recién abierto",
+                 "continueArticleFallback":  "Lectura"
              },
     "post":  {
                  "by":  "Por {author}",

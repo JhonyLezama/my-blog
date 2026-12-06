@@ -11,6 +11,7 @@ import { resolveVerseOfTheDay } from "@/lib/verses";
 import { PostsFilter } from "@/components/posts-filter";
 import { EditorialGreeting } from "@/components/editorial-greeting";
 import { PopularPosts } from "@/components/popular-posts";
+import { ContinueReadingSection } from "@/components/continue-reading-section";
 
 export const revalidate = 60;
 
@@ -124,6 +125,9 @@ function HomeContent({
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-lg">{t("subtitle")}</p>
       </div>
+
+      {/* Historial local "Continúa donde lo dejaste" */}
+      <ContinueReadingSection locale={locale} />
 
       {/* 1. Artículo Destacado principal */}
       {featuredPost && (

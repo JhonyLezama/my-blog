@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
 import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
 import { extractTableOfContents } from "@/lib/toc";
+import { recordReadingVisit, saveReadingProgress } from "@/lib/reading-history";
 import { AuthorBioCard } from "@/components/author-bio-card";
 import { AudioPlayer } from "@/components/audio-player";
 import { ShareButtons } from "@/components/share-buttons";
@@ -28,6 +29,8 @@ export interface ArticleViewProps {
   date: string;
   category: string;
   locale: Locale;
+  /** Slug público del artículo para registrar el historial local de lectura. */
+  slug?: string;
   author?: ArticleAuthor | null;
   audioUrl?: string | null;
   audioTitle?: string | null;
@@ -46,6 +49,7 @@ export function ArticleView({
   date,
   category,
   locale,
+  slug,
   author,
   audioUrl,
   audioTitle,
@@ -56,7 +60,57 @@ export function ArticleView({
   const t = useTranslations("post");
   const authorName = author?.name || "Aliento";
   const contentRef = useRef<HTMLDivElement>(null);
+  const lastSavedProgressRef = useRef(0);
+  const latestProgressRef = useRef(0);
   const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (onBack || !slug) return;
+    lastSavedProgressRef.current = 0;
+    latestProgressRef.current = 0;
+
+    recordReadingVisit({
+      slug,
+      locale,
+      title,
+      category: category || null,
+      readingMinutes: minutes,
+    });
+
+    const flushProgress = () => {
+      if (latestProgressRef.current > lastSavedProgressRef.current) {
+        saveReadingProgress(locale, slug, latestProgressRef.current);
+        lastSavedProgressRef.current = latestProgressRef.current;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushProgress();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      flushProgress();
+    };
+  }, [onBack, slug, locale, title, category, minutes]);
+
+  const handleProgressChange = useCallback(
+    (nextProgress: number) => {
+      if (onBack || !slug) return;
+      if (nextProgress > latestProgressRef.current) {
+        latestProgressRef.current = nextProgress;
+      }
+      if (
+        nextProgress >= 5 &&
+        (nextProgress - lastSavedProgressRef.current >= 5 || nextProgress === 100)
+      ) {
+        saveReadingProgress(locale, slug, nextProgress);
+        lastSavedProgressRef.current = nextProgress;
+      }
+    },
+    [onBack, slug, locale]
+  );
 
   const { html: annotatedHtml, headings } = useMemo(
     () => extractTableOfContents(stripEditorPlaceholders(html)),
@@ -86,6 +140,7 @@ export function ArticleView({
           activeId={activeHeadingId}
           onActiveIdChange={setActiveHeadingId}
           onSelectHeading={handleSelectHeading}
+          onProgressChange={handleProgressChange}
         />
       )}
 

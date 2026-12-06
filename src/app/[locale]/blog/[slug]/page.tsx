@@ -292,6 +292,7 @@ export default async function PostPage({
         date={date}
         category={categoryName ?? ""}
         locale={locale}
+        slug={slug}
         author={author}
         audioUrl={audioUrl}
         audioTitle={post.posts?.audio_title}

@@ -100,6 +100,7 @@ export interface ReadingGuideOverlayProps {
   activeId: string | null;
   onActiveIdChange: (id: string | null) => void;
   onSelectHeading: (id: string) => void;
+  onProgressChange?: (progress: number) => void;
 }
 
 /**
@@ -113,6 +114,7 @@ export function ReadingGuideOverlay({
   activeId,
   onActiveIdChange,
   onSelectHeading,
+  onProgressChange,
 }: ReadingGuideOverlayProps) {
   const t = useTranslations("post");
   const [progress, setProgress] = useState(0);
@@ -131,6 +133,7 @@ export function ReadingGuideOverlay({
       viewportHeight,
     });
     setProgress(nextProgress);
+    onProgressChange?.(nextProgress);
 
     // Muestra la barra flotante de sección cuando el lector ya entró al cuerpo
     // del artículo y la oculta al terminar de leer el cuerpo.
@@ -148,7 +151,7 @@ export function ReadingGuideOverlay({
 
       onActiveIdChange(findActiveHeadingId(positions, 130));
     }
-  }, [contentRef, headings, onActiveIdChange]);
+  }, [contentRef, headings, onActiveIdChange, onProgressChange]);
 
   useEffect(() => {
     let rafId: number | null = null;

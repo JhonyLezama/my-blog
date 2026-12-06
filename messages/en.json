@@ -34,7 +34,14 @@
                  "searchPlaceholder":  "Search articles…",
                  "searchEmpty":  "No articles matched your search.",
                  "showMorePosts":  "Show more posts ({count})",
-                 "showLessPosts":  "Show less"
+                 "showLessPosts":  "Show less",
+                 "continueTitle":  "Continue where you left off",
+                 "continueClear":  "Clear",
+                 "continueRemove":  "Remove from recent",
+                 "continueProgress":  "{progress}% read",
+                 "continueCompleted":  "Completed",
+                 "continueStarted":  "Just opened",
+                 "continueArticleFallback":  "Article"
              },
     "post":  {
                  "by":  "By {author}",
