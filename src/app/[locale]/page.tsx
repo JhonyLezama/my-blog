@@ -12,6 +12,7 @@ import { PostsFilter } from "@/components/posts-filter";
 import { EditorialGreeting } from "@/components/editorial-greeting";
 import { PopularPosts } from "@/components/popular-posts";
 import { ContinueReadingSection } from "@/components/continue-reading-section";
+import { SavedPostsSection } from "@/components/saved-posts-section";
 
 export const revalidate = 60;
 
@@ -128,6 +129,9 @@ function HomeContent({
 
       {/* Historial local "Continúa donde lo dejaste" */}
       <ContinueReadingSection locale={locale} />
+
+      {/* Favoritos locales "Mis guardados" */}
+      <SavedPostsSection locale={locale} />
 
       {/* 1. Artículo Destacado principal */}
       {featuredPost && (

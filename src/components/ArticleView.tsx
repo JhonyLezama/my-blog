@@ -11,6 +11,7 @@ import { AuthorBioCard } from "@/components/author-bio-card";
 import { AudioPlayer } from "@/components/audio-player";
 import { ShareButtons } from "@/components/share-buttons";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { FavoriteButton } from "@/components/favorite-button";
 import {
   InlineTableOfContents,
   ReadingGuideOverlay,
@@ -192,6 +193,18 @@ export function ArticleView({
           )}
 
           <span>{t("readingTime", { minutes })}</span>
+
+          {!onBack && slug && (
+            <div className="ml-auto">
+              <FavoriteButton
+                slug={slug}
+                locale={locale}
+                title={title}
+                category={category}
+                readingMinutes={minutes}
+              />
+            </div>
+          )}
         </div>
       </header>
 
