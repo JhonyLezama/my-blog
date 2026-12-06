@@ -50,8 +50,9 @@ export function InlineTableOfContents({
           <span className="font-ui text-xs font-semibold uppercase tracking-[0.14em] text-ink">
             {t("tocTitle")}
           </span>
-          <span className="rounded-full bg-olive/10 px-2 py-0.5 font-ui text-[11px] font-medium text-olive">
-            {t("tocSections", { count: headings.length })}
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-olive/10 px-2 py-0.5 font-ui text-[11px] font-medium text-olive">
+            <span className="sm:hidden">{headings.length}</span>
+            <span className="hidden sm:inline">{t("tocSections", { count: headings.length })}</span>
           </span>
         </span>
         <ChevronIcon
