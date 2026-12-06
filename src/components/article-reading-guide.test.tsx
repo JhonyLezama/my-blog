@@ -20,6 +20,10 @@ vi.mock("next-intl", () => ({
   },
 }));
 
+vi.mock("../app/[locale]/blog/[slug]/actions", () => ({
+  togglePostReaction: vi.fn(),
+}));
+
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
@@ -122,5 +126,46 @@ describe("ArticleView con índice y barra de progreso", () => {
     expect(html).not.toContain('role="progressbar"');
     expect(html).not.toContain('aria-label="Ruta de navegación"');
     expect(html).toContain("Índice del artículo");
+  });
+
+  it("muestra las reacciones al artículo cuando recibe postId", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(ArticleView, {
+        title: "Caminar con paz",
+        html: longHtml,
+        minutes: 6,
+        date: "05/12/2026",
+        category: "Fe",
+        locale: "es",
+        postId: "33333333-3333-4333-8333-333333333333",
+        reactionCounts: { amen: 2, helped: 0 },
+        viewerReactions: ["amen"],
+      })
+    );
+
+    expect(html).toContain("🙏");
+    expect(html).toContain("❤️");
+    expect(html).toContain(">2<");
+    expect(html).toContain('aria-pressed="true"');
+  });
+
+  it("no muestra reacciones en la vista previa del editor", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(ArticleView, {
+        title: "Caminar con paz",
+        html: longHtml,
+        minutes: 6,
+        date: "05/12/2026",
+        category: "Fe",
+        locale: "es",
+        postId: "33333333-3333-4333-8333-333333333333",
+        reactionCounts: { amen: 2, helped: 0 },
+        viewerReactions: ["amen"],
+        onBack: () => {},
+      })
+    );
+
+    expect(html).not.toContain("🙏");
+    expect(html).not.toContain("❤️");
   });
 });

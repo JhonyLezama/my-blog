@@ -78,7 +78,12 @@
         "save": "Guardar",
         "savedLabel": "Guardado",
         "saveAria": "Guardar artículo",
-        "unsaveAria": "Quitar de guardados"
+        "unsaveAria": "Quitar de guardados",
+        "reactionsTitle": "¿Te sirvió este artículo?",
+        "reactionAmen": "Amén",
+        "reactionHelped": "Me ayudó",
+        "reactionFailed": "No se pudo registrar tu reacción.",
+        "reactionSignIn": "Entra con Google para reaccionar."
     },
     "verse": {
         "ofTheDay": "Versículo del día"

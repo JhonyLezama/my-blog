@@ -12,6 +12,8 @@ import { AudioPlayer } from "@/components/audio-player";
 import { ShareButtons } from "@/components/share-buttons";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { FavoriteButton } from "@/components/favorite-button";
+import { PostReactions } from "@/components/post-reactions";
+import type { PostReactionCounts, PostReactionKind } from "@/lib/post-reactions";
 import {
   InlineTableOfContents,
   ReadingGuideOverlay,
@@ -40,6 +42,10 @@ export interface ArticleViewProps {
   sharePath?: string;
   /** URL absoluta del artículo, calculada en el servidor para que funcione sin JS. */
   shareUrl?: string;
+  /** Id del artículo para las reacciones; si falta (vista previa), no se muestran. */
+  postId?: string;
+  reactionCounts?: PostReactionCounts;
+  viewerReactions?: PostReactionKind[];
   /** En la vista previa, sustituye el enlace de vuelta por una acción local. */
   onBack?: () => void;
 }
@@ -57,6 +63,9 @@ export function ArticleView({
   audioTitle,
   sharePath,
   shareUrl,
+  postId,
+  reactionCounts = { amen: 0, helped: 0 },
+  viewerReactions = [],
   onBack,
 }: ArticleViewProps) {
   const t = useTranslations("post");
@@ -227,6 +236,19 @@ export function ArticleView({
 
       {sharePath && (
         <ShareButtons title={title} path={sharePath} url={shareUrl} />
+      )}
+
+      {postId && !onBack && (
+        <PostReactions
+          postId={postId}
+          counts={reactionCounts}
+          viewer={viewerReactions}
+          title={t("reactionsTitle")}
+          amenLabel={t("reactionAmen")}
+          helpedLabel={t("reactionHelped")}
+          failedLabel={t("reactionFailed")}
+          signInLabel={t("reactionSignIn")}
+        />
       )}
 
       {/* Tarjeta del Autor al pie del artículo */}

@@ -14,6 +14,12 @@ import { RelatedPosts } from "@/components/related-posts";
 import { CommentsSection } from "@/components/comments-section";
 import { fetchComments, getCommentViewer } from "@/lib/comments";
 import { fetchReactionCounts, fetchViewerReactions } from "@/lib/reactions";
+import {
+  emptyPostReactionCounts,
+  fetchPostReactionCounts,
+  fetchViewerPostReactions,
+  type PostReactionKind,
+} from "@/lib/post-reactions";
 import { fetchRelatedPosts } from "@/lib/related-posts";
 import { fetchAuthorProfile } from "@/lib/authors";
 import { resolveAudioUrl } from "@/lib/media";
@@ -228,6 +234,17 @@ export default async function PostPage({
     commentsUnavailable = true;
   }
 
+  // Las reacciones al artículo también son opcionales: si la migración aún
+  // no está aplicada, el artículo se muestra sin la franja de reacciones.
+  let postReactionCounts = emptyPostReactionCounts();
+  let viewerPostReactions: PostReactionKind[] = [];
+  try {
+    postReactionCounts = await fetchPostReactionCounts(supabase, post.posts.id);
+    viewerPostReactions = await fetchViewerPostReactions(supabase, post.posts.id);
+  } catch {
+    // Sin reacciones no hay degradación visible del artículo.
+  }
+
   // Las reacciones son opcionales: si la migración 06 aún no está aplicada,
   // el artículo y el hilo siguen funcionando sin ellas.
   let reactionCounts: Record<string, number> = {};
@@ -298,6 +315,9 @@ export default async function PostPage({
         audioTitle={post.posts?.audio_title}
         sharePath={`/${locale}/blog/${slug}`}
         shareUrl={`${siteOrigin}/${locale}/blog/${slug}`}
+        postId={post.posts.id}
+        reactionCounts={postReactionCounts}
+        viewerReactions={viewerPostReactions}
       />
       <RelatedPosts posts={relatedPosts} locale={locale} />
       <CommentsSection

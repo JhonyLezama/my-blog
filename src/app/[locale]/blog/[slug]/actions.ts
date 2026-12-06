@@ -8,6 +8,7 @@ import {
   commentReportSchema,
   postIdSchema,
 } from "../../../../lib/comments-validation";
+import { postReactionSchema } from "../../../../lib/post-reactions";
 import { effectiveParent } from "../../../../lib/comments-tree";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
@@ -195,6 +196,56 @@ export async function toggleReaction(input: {
       const { error } = await supabase
         .from("comment_reactions")
         .insert({ comment_id: parsed.data, user_id: user.id });
+      if (error) {
+        // Doble clic o carrera: ya existe la reacción, el estado final es el mismo.
+        if ((error as { code?: string } | null)?.code === "23505") return { ok: true };
+        return dbError(error, "reactionFailed", "reaction");
+      }
+    }
+
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (error) {
+    return dbError(error, "reactionFailed", "reaction");
+  }
+}
+
+export async function togglePostReaction(input: {
+  postId: string;
+  kind: "amen" | "helped";
+}): Promise<ActionResult> {
+  try {
+    const parsed = postReactionSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "invalidReaction" };
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { ok: false, error: "signInRequired" };
+
+    const { postId, kind } = parsed.data;
+    const { data: existing, error: lookupError } = await supabase
+      .from("post_reactions")
+      .select("kind")
+      .eq("post_id", postId)
+      .eq("user_id", user.id)
+      .eq("kind", kind)
+      .maybeSingle();
+    if (lookupError) return dbError(lookupError, "reactionFailed", "reaction");
+
+    if (existing) {
+      const { error } = await supabase
+        .from("post_reactions")
+        .delete()
+        .eq("post_id", postId)
+        .eq("user_id", user.id)
+        .eq("kind", kind);
+      if (error) return dbError(error, "reactionFailed", "reaction");
+    } else {
+      const { error } = await supabase
+        .from("post_reactions")
+        .insert({ post_id: postId, user_id: user.id, kind });
       if (error) {
         // Doble clic o carrera: ya existe la reacción, el estado final es el mismo.
         if ((error as { code?: string } | null)?.code === "23505") return { ok: true };

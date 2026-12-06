@@ -78,7 +78,12 @@
         "save": "Save",
         "savedLabel": "Saved",
         "saveAria": "Save article",
-        "unsaveAria": "Remove from saved"
+        "unsaveAria": "Remove from saved",
+        "reactionsTitle": "Did this article help you?",
+        "reactionAmen": "Amen",
+        "reactionHelped": "It helped me",
+        "reactionFailed": "Your reaction could not be recorded.",
+        "reactionSignIn": "Sign in with Google to react."
     },
     "verse": {
         "ofTheDay": "Verse of the day"
