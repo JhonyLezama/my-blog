@@ -43,10 +43,10 @@ export function NewsletterForm({ locale, source, labels }: NewsletterFormProps) 
 
   return createElement(
     "form",
-    { onSubmit, className: "flex flex-wrap items-end gap-3" },
+    { onSubmit, className: "flex flex-col gap-3 sm:flex-row sm:items-end" },
     createElement(
       "label",
-      { className: "flex min-w-0 flex-1 flex-col gap-1 font-ui text-xs text-muted" },
+      { className: "flex min-w-0 w-full flex-col gap-1.5 font-ui text-xs font-medium text-muted sm:flex-1" },
       labels.emailLabel,
       createElement("input", {
         type: "email",
@@ -54,7 +54,7 @@ export function NewsletterForm({ locale, source, labels }: NewsletterFormProps) 
         required: true,
         placeholder: labels.placeholder,
         autoComplete: "email",
-        className: "w-full rounded-full border border-line bg-paper px-4 py-2 font-ui text-sm text-ink",
+        className: "w-full min-w-0 rounded-full border border-line bg-paper px-4 py-2.5 font-ui text-sm text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-olive/60 focus:ring-2 focus:ring-olive/15",
       })
     ),
     createElement(
@@ -74,7 +74,7 @@ export function NewsletterForm({ locale, source, labels }: NewsletterFormProps) 
       {
         type: "submit",
         disabled: isPending,
-        className: "rounded-full bg-olive px-5 py-2 font-ui text-sm text-white hover:opacity-90 disabled:opacity-50",
+        className: "w-full shrink-0 rounded-full bg-olive px-6 py-2.5 font-ui text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50 sm:w-auto",
       },
       isPending ? labels.submitting : labels.submit
     ),

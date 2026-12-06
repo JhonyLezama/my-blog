@@ -11,10 +11,10 @@ export function NewsletterFormSection({ locale, source }: NewsletterFormSectionP
   const t = useTranslations("newsletter");
 
   return (
-    <section className="space-y-3 rounded-xl border border-line bg-surface p-6">
-      <div>
+    <section className="space-y-4 rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <div className="space-y-1">
         <h2 className="font-display text-2xl">{t("title")}</h2>
-        <p className="mt-1 font-ui text-sm text-muted">{t("description")}</p>
+        <p className="font-ui text-sm leading-relaxed text-muted">{t("description")}</p>
       </div>
       <NewsletterForm
         locale={locale}
