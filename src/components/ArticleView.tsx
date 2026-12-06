@@ -10,6 +10,7 @@ import { recordReadingVisit, saveReadingProgress } from "@/lib/reading-history";
 import { AuthorBioCard } from "@/components/author-bio-card";
 import { AudioPlayer } from "@/components/audio-player";
 import { ShareButtons } from "@/components/share-buttons";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import {
   InlineTableOfContents,
   ReadingGuideOverlay,
@@ -58,6 +59,8 @@ export function ArticleView({
   onBack,
 }: ArticleViewProps) {
   const t = useTranslations("post");
+  const tNav = useTranslations("nav");
+  const tBreadcrumbs = useTranslations("breadcrumbs");
   const authorName = author?.name || "Aliento";
   const contentRef = useRef<HTMLDivElement>(null);
   const lastSavedProgressRef = useRef(0);
@@ -141,6 +144,17 @@ export function ArticleView({
           onActiveIdChange={setActiveHeadingId}
           onSelectHeading={handleSelectHeading}
           onProgressChange={handleProgressChange}
+        />
+      )}
+
+      {!onBack && (
+        <Breadcrumbs
+          ariaLabel={tBreadcrumbs("label")}
+          items={[
+            { label: tNav("home"), href: "/" },
+            { label: title },
+          ]}
+          className="mb-5"
         />
       )}
 

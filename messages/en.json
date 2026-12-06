@@ -11,6 +11,12 @@
                 "signIn":  "Sign in",
                 "signOut":  "Sign out"
             },
+    "breadcrumbs":  {
+                        "label":  "Breadcrumb",
+                        "authError":  "Access error",
+                        "newsletter":  "Newsletter",
+                        "branding":  "Branding"
+                    },
     "access":  {
                    "unauthorizedTitle":  "Administrator access required",
                    "unauthorizedMessage":  "You do not have permission to open that section. Your account needs an admin role.",

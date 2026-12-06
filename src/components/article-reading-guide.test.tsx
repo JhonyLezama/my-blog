@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string, params?: Record<string, unknown>) => {
+  useTranslations: (namespace?: string) => (key: string, params?: Record<string, unknown>) => {
+    if (namespace === "nav" && key === "home") return "Inicio";
+    if (namespace === "breadcrumbs" && key === "label") return "Ruta de navegación";
     if (key === "tocTitle") return "Índice del artículo";
     if (key === "tocShort") return "Índice";
     if (key === "tocSections") return `${params?.count} secciones`;
@@ -16,6 +18,18 @@ vi.mock("next-intl", () => ({
     if (key === "back") return "Volver al inicio";
     return key;
   },
+}));
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({
+    href,
+    children,
+    ...props
+  }: {
+    href: string;
+    children?: React.ReactNode;
+    [key: string]: unknown;
+  }) => React.createElement("a", { href, ...props }, children),
 }));
 
 vi.mock("next/link", () => ({
@@ -84,6 +98,7 @@ describe("ArticleView con índice y barra de progreso", () => {
 
     expect(html).toContain('role="progressbar"');
     expect(html).toContain('aria-label="Progreso de lectura"');
+    expect(html).toContain('aria-label="Ruta de navegación"');
     expect(html).toContain("Índice del artículo");
     expect(html).toContain("3 secciones");
     expect(html).toContain('<h2 id="primer-paso">Primer paso</h2>');
@@ -105,6 +120,7 @@ describe("ArticleView con índice y barra de progreso", () => {
     );
 
     expect(html).not.toContain('role="progressbar"');
+    expect(html).not.toContain('aria-label="Ruta de navegación"');
     expect(html).toContain("Índice del artículo");
   });
 });

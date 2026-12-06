@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import {
   deleteArticle,
   translateExistingArticleAction,
@@ -32,6 +33,8 @@ const STATUS_FILTERS = ["all", "published", "draft", "scheduled", "archived"] as
 
 export function ArticlesAdmin({ locale, rows }: ArticlesAdminProps) {
   const t = useTranslations("adminArticles");
+  const tNav = useTranslations("nav");
+  const tBreadcrumbs = useTranslations("breadcrumbs");
   const router = useRouter();
 
   const [activeFilter, setActiveFilter] = useState<(typeof STATUS_FILTERS)[number]>("all");
@@ -123,9 +126,16 @@ export function ArticlesAdmin({ locale, rows }: ArticlesAdminProps) {
 
   return (
     <section className="space-y-6">
+      <Breadcrumbs
+        ariaLabel={tBreadcrumbs("label")}
+        items={[
+          { label: tNav("home"), href: "/" },
+          { label: tNav("admin"), href: "/admin" },
+          { label: t("title") },
+        ]}
+      />
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="font-ui text-sm uppercase tracking-widest text-terracotta">Aliento</p>
           <h1 className="font-display text-4xl">{t("title")}</h1>
         </div>
         <Link

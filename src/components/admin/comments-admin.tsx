@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { Breadcrumbs } from "../breadcrumbs";
 import type { Locale } from "../../lib/i18n";
 import type { CommentRow, CommentStatus } from "../../lib/comments-tree";
 import { commentStatusLabelKey } from "../../lib/comments-tree";
@@ -35,6 +36,8 @@ export function CommentsAdmin({
 }: CommentsAdminProps) {
   const tc = useTranslations("adminComments");
   const tv = useTranslations("comments");
+  const tNav = useTranslations("nav");
+  const tBreadcrumbs = useTranslations("breadcrumbs");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +127,17 @@ export function CommentsAdmin({
 
   return (
     <section className="mx-auto max-w-4xl space-y-8">
-      <h1 className="font-display text-3xl">{tc("title")}</h1>
+      <div className="space-y-2">
+        <Breadcrumbs
+          ariaLabel={tBreadcrumbs("label")}
+          items={[
+            { label: tNav("home"), href: "/" },
+            { label: tNav("admin"), href: "/admin" },
+            { label: tc("title") },
+          ]}
+        />
+        <h1 className="font-display text-3xl">{tc("title")}</h1>
+      </div>
 
       {error && (
         <p className="font-ui text-sm text-terracotta" role="alert">

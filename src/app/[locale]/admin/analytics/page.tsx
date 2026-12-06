@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
 import { requireAdminPage } from "@/lib/admin";
 import { isLocale } from "@/lib/i18n";
 import { formatReadingMinutes } from "@/lib/analytics";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export const dynamic = "force-dynamic";
 
@@ -96,6 +96,7 @@ export default async function AdminAnalyticsPage({
 
   const t = await getTranslations({ locale, namespace: "adminAnalytics" });
   const tNav = await getTranslations({ locale, namespace: "nav" });
+  const tBreadcrumbs = await getTranslations({ locale, namespace: "breadcrumbs" });
 
   const [totalsRes, sessionsRes, topRes, dayRes, hourRes, locationRes] = await Promise.all([
     supabase.rpc("analytics_totals"),
@@ -123,14 +124,16 @@ export default async function AdminAnalyticsPage({
 
   return (
     <section className="space-y-8">
-      <header className="space-y-1">
-        <Link
-          href="/admin"
-          className="font-ui text-xs uppercase tracking-wider text-muted transition-colors hover:text-ink"
-        >
-          ← {tNav("admin")}
-        </Link>
-        <h1 className="mt-2 font-display text-4xl">{t("title")}</h1>
+      <header className="space-y-2">
+        <Breadcrumbs
+          ariaLabel={tBreadcrumbs("label")}
+          items={[
+            { label: tNav("home"), href: "/" },
+            { label: tNav("admin"), href: "/admin" },
+            { label: t("title") },
+          ]}
+        />
+        <h1 className="font-display text-4xl">{t("title")}</h1>
         <p className="font-ui text-sm text-muted">{t("desc")}</p>
       </header>
 

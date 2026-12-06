@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { requireAdminPage } from "@/lib/admin";
 import { SignOutButton } from "@/components/sign-out-button";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +74,7 @@ function AdminContent({
   };
 }) {
   const tNav = useTranslations("nav");
+  const tBreadcrumbs = useTranslations("breadcrumbs");
   const tArticles = useTranslations("adminArticles");
   const tComments = useTranslations("adminComments");
   const tSubs = useTranslations("adminSubscribers");
@@ -82,6 +84,13 @@ function AdminContent({
 
   return (
     <section className="space-y-8">
+      <Breadcrumbs
+        ariaLabel={tBreadcrumbs("label")}
+        items={[
+          { label: tNav("home"), href: "/" },
+          { label: tNav("admin") },
+        ]}
+      />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="font-ui text-sm uppercase tracking-widest text-terracotta">Panel</p>

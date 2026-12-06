@@ -11,6 +11,12 @@
                 "signIn":  "Entrar",
                 "signOut":  "Cerrar sesión"
             },
+    "breadcrumbs":  {
+                        "label":  "Ruta de navegación",
+                        "authError":  "Error de acceso",
+                        "newsletter":  "Boletín",
+                        "branding":  "Identidad visual"
+                    },
     "access":  {
                    "unauthorizedTitle":  "Sin permisos de administrador",
                    "unauthorizedMessage":  "No tienes acceso para ingresar a esa sección. Tu cuenta necesita rol de administrador.",

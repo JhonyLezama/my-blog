@@ -21,6 +21,7 @@ import {
 import { blocksToSafeHtml } from "@/lib/editor/blocks";
 import { editorSchema } from "./editor-blocks";
 import { ArticleView } from "@/components/ArticleView";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { buildPreviewProps } from "@/lib/editor/preview";
 import type {
   EditorInitialData,
@@ -48,6 +49,8 @@ const inputClass =
 
 export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
   const t = useTranslations("adminArticles");
+  const tNav = useTranslations("nav");
+  const tBreadcrumbs = useTranslations("breadcrumbs");
   const router = useRouter();
 
   const [activeLocale, setActiveLocale] = useState<EditorLocale>("es");
@@ -599,13 +602,16 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
     <section className="space-y-5 sm:space-y-6">
       {/* Cabecera */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <Link
-            href="/admin/articles"
-            className="mb-1 inline-flex items-center gap-1 font-ui text-xs text-muted transition-colors hover:text-ink"
-          >
-            ← {t("back")}
-          </Link>
+        <div className="space-y-2">
+          <Breadcrumbs
+            ariaLabel={tBreadcrumbs("label")}
+            items={[
+              { label: tNav("home"), href: "/" },
+              { label: tNav("admin"), href: "/admin" },
+              { label: t("title"), href: "/admin/articles" },
+              { label: articleId ? t("edit") : t("new") },
+            ]}
+          />
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-2xl sm:text-3xl">
               {articleId ? t("edit") : t("new")}

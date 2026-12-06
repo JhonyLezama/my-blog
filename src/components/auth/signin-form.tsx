@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { buildOAuthRedirectTo, normalizeNext } from "@/lib/auth-urls";
 import { isLocale, defaultLocale } from "@/lib/i18n";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 interface SignInFormProps {
   useGoogleAuth: boolean;
@@ -13,6 +15,8 @@ interface SignInFormProps {
 export function SignInForm({ useGoogleAuth }: SignInFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const tNav = useTranslations("nav");
+  const tBreadcrumbs = useTranslations("breadcrumbs");
   const next = searchParams.get("next");
 
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +112,14 @@ export function SignInForm({ useGoogleAuth }: SignInFormProps) {
   if (useGoogleAuth) {
     return (
       <div className="mx-auto max-w-md space-y-6 py-10 text-center">
+        <Breadcrumbs
+          ariaLabel={tBreadcrumbs("label")}
+          items={[
+            { label: tNav("home"), href: "/" },
+            { label: tNav("signIn") },
+          ]}
+          className="flex justify-center"
+        />
         <h1 className="font-display text-4xl">Entrar en Aliento</h1>
         <p className="font-ui text-sm text-muted">
           Necesitas una cuenta de Google para comentar y participar.
@@ -138,6 +150,13 @@ export function SignInForm({ useGoogleAuth }: SignInFormProps) {
 
   return (
     <div className="mx-auto max-w-md space-y-6 py-10">
+      <Breadcrumbs
+        ariaLabel={tBreadcrumbs("label")}
+        items={[
+          { label: tNav("home"), href: "/" },
+          { label: tNav("signIn") },
+        ]}
+      />
       <div className="space-y-2 text-center">
         <p className="font-ui text-xs uppercase tracking-widest text-terracotta">
           Entorno local

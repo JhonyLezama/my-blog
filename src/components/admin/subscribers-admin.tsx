@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Breadcrumbs } from "../breadcrumbs";
 import {
   type SubscriberFilter,
   type SubscriberRow,
@@ -25,11 +26,20 @@ function formatDate(value: string | null, locale: Locale): string {
 
 export function SubscribersAdmin({ locale, filter, rows, failed }: SubscribersAdminProps) {
   const t = useTranslations("adminSubscribers");
+  const tNav = useTranslations("nav");
+  const tBreadcrumbs = useTranslations("breadcrumbs");
 
   return (
     <section className="space-y-6">
-      <div>
-        <p className="font-ui text-sm uppercase tracking-widest text-terracotta">Panel</p>
+      <div className="space-y-2">
+        <Breadcrumbs
+          ariaLabel={tBreadcrumbs("label")}
+          items={[
+            { label: tNav("home"), href: "/" },
+            { label: tNav("admin"), href: "/admin" },
+            { label: t("title") },
+          ]}
+        />
         <h1 className="font-display text-4xl">{t("title")}</h1>
       </div>
 
