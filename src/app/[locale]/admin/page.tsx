@@ -59,6 +59,169 @@ export default async function AdminPage({
   );
 }
 
+type AdminIconName =
+  | "articles"
+  | "comments"
+  | "subscribers"
+  | "analytics"
+  | "verse"
+  | "branding";
+
+const ADMIN_ICON_PATHS: Record<AdminIconName, string[]> = {
+  articles: [
+    "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z",
+    "M14 2v6h6",
+    "M8 13h8",
+    "M8 17h5",
+  ],
+  comments: [
+    "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z",
+    "M8 9h8",
+    "M8 13h5",
+  ],
+  subscribers: [
+    "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z",
+    "m22 7-10 5L2 7",
+  ],
+  analytics: ["M3 3v18h18", "M7 15v3", "M12 10v8", "M17 6v12"],
+  verse: [
+    "M4 19.5A2.5 2.5 0 0 1 6.5 17H20",
+    "M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z",
+  ],
+  branding: [
+    "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z",
+    "m21 15-5-5L5 21",
+    "M9 9h.01",
+  ],
+};
+
+function AdminCardIcon({ name }: { name: AdminIconName }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5"
+      aria-hidden="true"
+    >
+      {ADMIN_ICON_PATHS[name].map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+type CardTone = "olive" | "terracotta" | "gold";
+
+const CARD_TONES: Record<
+  CardTone,
+  { badge: string; hover: string; glow: string; arrow: string; title: string }
+> = {
+  olive: {
+    badge: "bg-olive/10 text-olive",
+    hover: "hover:border-olive/70",
+    glow: "hover:shadow-[0_0_14px_-4px_color-mix(in_srgb,var(--color-olive)_55%,transparent)]",
+    arrow: "text-olive",
+    title: "group-hover:text-olive",
+  },
+  terracotta: {
+    badge: "bg-terracotta/10 text-terracotta",
+    hover: "hover:border-terracotta/70",
+    glow: "hover:shadow-[0_0_14px_-4px_color-mix(in_srgb,var(--color-terracotta)_55%,transparent)]",
+    arrow: "text-terracotta",
+    title: "group-hover:text-terracotta",
+  },
+  gold: {
+    badge: "bg-gold/10 text-gold",
+    hover: "hover:border-gold/70",
+    glow: "hover:shadow-[0_0_14px_-4px_color-mix(in_srgb,var(--color-gold)_55%,transparent)]",
+    arrow: "text-gold",
+    title: "group-hover:text-gold",
+  },
+};
+
+function StatCard({
+  label,
+  value,
+  note,
+  icon,
+  tone = "olive",
+}: {
+  label: string;
+  value: number;
+  note: string;
+  icon: AdminIconName;
+  tone?: CardTone;
+}) {
+  const styles = CARD_TONES[tone];
+
+  return (
+    <div className="flex h-full min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 font-ui text-[11px] uppercase leading-snug tracking-wider text-muted sm:text-xs">
+          {label}
+        </p>
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 ${styles.badge}`}
+        >
+          <AdminCardIcon name={icon} />
+        </span>
+      </div>
+      <div className="min-w-0">
+        <p className="font-display text-2xl leading-none sm:text-3xl">{value}</p>
+        <p className="mt-2 font-ui text-xs leading-snug text-muted">{note}</p>
+      </div>
+    </div>
+  );
+}
+
+function SectionCard({
+  href,
+  title,
+  description,
+  icon,
+  tone = "olive",
+}: {
+  href: string;
+  title: string;
+  description: string;
+  icon: AdminIconName;
+  tone?: CardTone;
+}) {
+  const styles = CARD_TONES[tone];
+
+  return (
+    <Link
+      href={href}
+      className={`group flex h-full min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4 transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-olive/50 sm:p-5 ${styles.hover} ${styles.glow}`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 ${styles.badge}`}
+        >
+          <AdminCardIcon name={icon} />
+        </span>
+        <span className={`font-ui text-sm ${styles.arrow}`} aria-hidden="true">
+          →
+        </span>
+      </div>
+      <div className="min-w-0">
+        <h2
+          className={`font-display text-base leading-snug sm:text-lg ${styles.title}`}
+        >
+          {title}
+        </h2>
+        <p className="mt-2 font-ui text-xs leading-relaxed text-muted">
+          {description}
+        </p>
+      </div>
+    </Link>
+  );
+}
+
 function AdminContent({
   name,
   role,
@@ -125,109 +288,73 @@ function AdminContent({
       </div>
 
       {/* Métricas rápidas */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-surface p-5">
-          <p className="font-ui text-xs uppercase tracking-wider text-muted">{tArticles("title")}</p>
-          <p className="mt-2 font-display text-3xl">{stats.totalPosts}</p>
-          <p className="mt-1 font-ui text-xs text-muted">
-            {stats.publishedPosts} {tArticles("published").toLowerCase()}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-line bg-surface p-5">
-          <p className="font-ui text-xs uppercase tracking-wider text-muted">{tComments("title")}</p>
-          <p className="mt-2 font-display text-3xl">{stats.openReports}</p>
-          <p className="mt-1 font-ui text-xs text-muted">
-            {stats.openReports === 1 ? "1 reporte abierto" : `${stats.openReports} reportes abiertos`}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-line bg-surface p-5">
-          <p className="font-ui text-xs uppercase tracking-wider text-muted">{tSubs("title")}</p>
-          <p className="mt-2 font-display text-3xl">{stats.subscribers}</p>
-          <p className="mt-1 font-ui text-xs text-muted">Confirmados en la newsletter</p>
-        </div>
+      <div className="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <StatCard
+          label={tArticles("title")}
+          value={stats.totalPosts}
+          note={`${stats.publishedPosts} ${tArticles("published").toLowerCase()}`}
+          icon="articles"
+        />
+        <StatCard
+          label={tComments("title")}
+          value={stats.openReports}
+          note={
+            stats.openReports === 1
+              ? "1 reporte abierto"
+              : `${stats.openReports} reportes abiertos`
+          }
+          icon="comments"
+          tone="terracotta"
+        />
+        <StatCard
+          label={tSubs("title")}
+          value={stats.subscribers}
+          note="Confirmados en la newsletter"
+          icon="subscribers"
+        />
       </div>
 
       {/* Secciones de administración */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Link
+      <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+        <SectionCard
           href="/admin/articles"
-          className="group rounded-xl border border-line bg-surface p-5 transition-colors hover:border-olive"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg group-hover:text-olive">{tArticles("title")}</h2>
-            <span className="font-ui text-sm text-olive">→</span>
-          </div>
-          <p className="mt-2 font-ui text-xs text-muted">
-            Crear, editar, filtrar y eliminar publicaciones del blog.
-          </p>
-        </Link>
-
-        <Link
+          title={tArticles("title")}
+          description="Crear, editar, filtrar y eliminar publicaciones del blog."
+          icon="articles"
+        />
+        <SectionCard
           href="/admin/comments"
-          className="group rounded-xl border border-line bg-surface p-5 transition-colors hover:border-olive"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg group-hover:text-olive">{tComments("title")}</h2>
-            <span className="font-ui text-sm text-olive">→</span>
-          </div>
-          <p className="mt-2 font-ui text-xs text-muted">
-            Moderar comentarios, ocultar y atender reportes de la comunidad.
-          </p>
-        </Link>
-
-        <Link
+          title={tComments("title")}
+          description="Moderar comentarios, ocultar y atender reportes de la comunidad."
+          icon="comments"
+          tone="terracotta"
+        />
+        <SectionCard
           href="/admin/subscribers"
-          className="group rounded-xl border border-line bg-surface p-5 transition-colors hover:border-olive"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg group-hover:text-olive">{tSubs("title")}</h2>
-            <span className="font-ui text-sm text-olive">→</span>
-          </div>
-          <p className="mt-2 font-ui text-xs text-muted">
-            Consultar la lista de suscriptores y estados de confirmación.
-          </p>
-        </Link>
-
-        <Link
+          title={tSubs("title")}
+          description="Consultar la lista de suscriptores y estados de confirmación."
+          icon="subscribers"
+        />
+        <SectionCard
           href="/admin/analytics"
-          className="group rounded-xl border border-line bg-surface p-5 transition-colors hover:border-olive"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg group-hover:text-olive">{tAnalytics("title")}</h2>
-            <span className="font-ui text-sm text-olive">→</span>
-          </div>
-          <p className="mt-2 font-ui text-xs text-muted">
-            {tAnalytics("desc")}
-          </p>
-        </Link>
-
-        <Link
+          title={tAnalytics("title")}
+          description={tAnalytics("desc")}
+          icon="analytics"
+          tone="terracotta"
+        />
+        <SectionCard
           href="/admin/verse"
-          className="group rounded-xl border border-line bg-surface p-5 transition-colors hover:border-gold"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg group-hover:text-gold">{tVerse("title")}</h2>
-            <span className="font-ui text-sm text-gold">→</span>
-          </div>
-          <p className="mt-2 font-ui text-xs text-muted">
-            Editar la cita bíblica o reflexión que aparece en la portada.
-          </p>
-        </Link>
-
-        <Link
+          title={tVerse("title")}
+          description="Editar la cita bíblica o reflexión que aparece en la portada."
+          icon="verse"
+          tone="gold"
+        />
+        <SectionCard
           href="/admin/branding"
-          className="group rounded-xl border border-line bg-surface p-5 transition-colors hover:border-olive"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg group-hover:text-olive">{tBranding("title")}</h2>
-            <span className="font-ui text-sm text-olive">→</span>
-          </div>
-          <p className="mt-2 font-ui text-xs text-muted">
-            {tBranding("desc")}
-          </p>
-        </Link>
+          title={tBranding("title")}
+          description={tBranding("desc")}
+          icon="branding"
+        />
       </div>
     </section>
   );
