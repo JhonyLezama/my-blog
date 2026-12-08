@@ -87,6 +87,71 @@ function inlineNodesToHtml(content: unknown): string {
     .join("");
 }
 
+function renderTableCellContent(cell: unknown): string {
+  if (Array.isArray(cell)) {
+    return inlineNodesToHtml(cell);
+  }
+  if (cell && typeof cell === "object") {
+    const record = cell as { type?: string; content?: unknown };
+    if (record.type === "tableCell") {
+      return inlineNodesToHtml(record.content);
+    }
+  }
+  return "";
+}
+
+function renderTableBlock(block: GenericBlock): string {
+  const content = block.content as
+    | {
+        type?: string;
+        headerRows?: number;
+        rows?: Array<{ cells?: unknown[] }>;
+      }
+    | undefined;
+
+  if (!content || content.type !== "tableContent" || !Array.isArray(content.rows)) {
+    return "";
+  }
+
+  const headerRows = Math.max(0, Number(content.headerRows ?? 0));
+  const rows = content.rows;
+  const theadRows = rows.slice(0, headerRows);
+  const bodyRows = rows.slice(headerRows);
+
+  const renderRow = (row: { cells?: unknown[] }, cellTag: "th" | "td") => {
+    const cells = Array.isArray(row.cells) ? row.cells : [];
+    const rendered = cells
+      .map((cell) => {
+        if (cell && typeof cell === "object" && !Array.isArray(cell)) {
+          const record = cell as { type?: string; props?: Record<string, unknown>; content?: unknown };
+          if (record.type === "tableCell") {
+            const props = record.props ?? {};
+            const attrs: string[] = [];
+            const colspan = Number(props.colspan ?? 1);
+            const rowspan = Number(props.rowspan ?? 1);
+            if (Number.isFinite(colspan) && colspan > 1) attrs.push(` colspan="${colspan}"`);
+            if (Number.isFinite(rowspan) && rowspan > 1) attrs.push(` rowspan="${rowspan}"`);
+            return `<${cellTag}${attrs.join("")}>${renderTableCellContent(record)}</${cellTag}>`;
+          }
+        }
+        return `<${cellTag}>${renderTableCellContent(cell)}</${cellTag}>`;
+      })
+      .join("");
+    return `<tr>${rendered}</tr>`;
+  };
+
+  const thead = theadRows.length
+    ? `<thead>${theadRows.map((row) => renderRow(row, "th")).join("")}</thead>`
+    : "";
+  const tbodySource = bodyRows.length ? bodyRows : headerRows === 0 ? rows : [];
+  const tbody = tbodySource.length
+    ? `<tbody>${tbodySource.map((row) => renderRow(row, "td")).join("")}</tbody>`
+    : "";
+
+  if (!thead && !tbody) return "";
+  return `<div class="table-scroll"><table>${thead}${tbody}</table></div>`;
+}
+
 function renderBlockList(blocks: GenericBlock[]): string {
   const parts: string[] = [];
   let i = 0;
@@ -169,6 +234,9 @@ function renderBlockList(blocks: GenericBlock[]): string {
       parts.push(`<blockquote><p>${inlineNodesToHtml(block.content)}</p></blockquote>`);
     } else if (type === "codeBlock") {
       parts.push(`<pre><code>${inlineNodesToHtml(block.content)}</code></pre>`);
+    } else if (type === "table") {
+      const tableHtml = renderTableBlock(block);
+      if (tableHtml) parts.push(tableHtml);
     } else {
       const inner = inlineNodesToHtml(block.content);
       parts.push(`<p>${inner}</p>`);

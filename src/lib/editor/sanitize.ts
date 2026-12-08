@@ -1,11 +1,12 @@
 import sanitizeHtml from "sanitize-html";
 
-const BLOCK_CLASSES = ["prose-verse", "prose-health", "prose-video"];
+const BLOCK_CLASSES = ["prose-verse", "prose-health", "prose-video", "table-scroll"];
 
 const ALLOWED_TAGS = [
   "p", "br", "strong", "em", "b", "i", "u", "h2", "h3", "h4",
   "ul", "ol", "li", "blockquote", "code", "pre", "a", "img",
-  "figure", "figcaption", "aside", "iframe", "cite",
+  "figure", "figcaption", "aside", "iframe", "cite", "div",
+  "table", "thead", "tbody", "tr", "th", "td", "colgroup", "col",
 ];
 
 /** Convierte una URL de vídeo permitida en su URL de incrustación. */
@@ -55,14 +56,38 @@ export function stripEditorPlaceholders(html: string): string {
     .replace(/\uFFFC/g, "");
 }
 
+/**
+ * Envuelve las tablas en un contenedor con scroll horizontal para evitar que
+ * tablas con muchas columnas rompan el diseño en móvil.
+ */
+export function wrapTablesForScroll(html: string): string {
+  const placeholders: string[] = [];
+  const protectedHtml = html.replace(
+    /<div class="table-scroll">\s*<table\b[\s\S]*?<\/table>\s*<\/div>/gi,
+    (match) => {
+      const token = `__WRAPPED_TABLE_${placeholders.length}__`;
+      placeholders.push(match);
+      return token;
+    }
+  );
+  const wrapped = protectedHtml.replace(
+    /<table\b[\s\S]*?<\/table>/gi,
+    (table) => `<div class="table-scroll">${table}</div>`
+  );
+  return wrapped.replace(/__WRAPPED_TABLE_(\d+)__/g, (_, i) => placeholders[Number(i)] ?? "");
+}
+
 /** Saneamiento estricto del HTML almacenado en `content_html`. */
 export function sanitizeArticleHtml(html: string): string {
-  return sanitizeHtml(stripEditorPlaceholders(html), {
+  const clean = sanitizeHtml(stripEditorPlaceholders(html), {
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: {
       a: ["href", "title", "target", "rel"],
       img: ["src", "alt", "width", "height", "loading"],
       iframe: ["src", "title", "allow", "allowfullscreen", "loading", "width", "height"],
+      th: ["colspan", "rowspan", "scope", "colwidth"],
+      td: ["colspan", "rowspan", "colwidth"],
+      col: ["width"],
       "*": ["class"],
     },
     allowedClasses: { "*": BLOCK_CLASSES },
@@ -76,4 +101,5 @@ export function sanitizeArticleHtml(html: string): string {
       ),
     },
   });
+  return wrapTablesForScroll(clean);
 }

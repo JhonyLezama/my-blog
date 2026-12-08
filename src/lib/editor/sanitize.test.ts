@@ -71,6 +71,37 @@ describe("sanitizeArticleHtml", () => {
   });
 });
 
+describe("sanitizeArticleHtml tables", () => {
+  it("conserva la estructura de tabla y la envuelve para scroll horizontal", () => {
+    const out = sanitizeArticleHtml(
+      "<table><thead><tr><th>Nombre</th><th>Valor</th></tr></thead><tbody><tr><td>A</td><td>1</td></tr></tbody></table>"
+    );
+    expect(out).toContain('<div class="table-scroll">');
+    expect(out).toContain("<table>");
+    expect(out).toContain("<thead>");
+    expect(out).toContain("<tbody>");
+    expect(out).toContain("<th>Nombre</th>");
+    expect(out).toContain("<td>A</td>");
+    expect(out).toContain("</table></div>");
+  });
+
+  it("conserva colspan y rowspan en celdas", () => {
+    const out = sanitizeArticleHtml(
+      '<table><tr><th colspan="2">Titulo</th></tr><tr><td rowspan="2">A</td><td>B</td></tr></table>'
+    );
+    expect(out).toContain('colspan="2"');
+    expect(out).toContain('rowspan="2"');
+  });
+
+  it("no envuelve dos veces una tabla que ya tiene contenedor", () => {
+    const out = sanitizeArticleHtml(
+      '<div class="table-scroll"><table><tr><td>A</td></tr></table></div>'
+    );
+    const matches = out.match(/table-scroll/g) ?? [];
+    expect(matches).toHaveLength(1);
+  });
+});
+
 describe("stripEditorPlaceholders", () => {
   it("limpia artículos ya guardados con el marcador del editor", () => {
     const input = `<p>Texto</p><p>${PLACEHOLDER}</p><p>${PLACEHOLDER}</p>`;

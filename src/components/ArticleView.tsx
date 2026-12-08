@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
-import { stripEditorPlaceholders } from "@/lib/editor/sanitize";
+import { stripEditorPlaceholders, wrapTablesForScroll } from "@/lib/editor/sanitize";
 import { extractTableOfContents } from "@/lib/toc";
 import { recordReadingVisit, saveReadingProgress } from "@/lib/reading-history";
 import { AuthorBioCard } from "@/components/author-bio-card";
@@ -126,7 +126,7 @@ export function ArticleView({
   );
 
   const { html: annotatedHtml, headings } = useMemo(
-    () => extractTableOfContents(stripEditorPlaceholders(html)),
+    () => extractTableOfContents(wrapTablesForScroll(stripEditorPlaceholders(html))),
     [html]
   );
 

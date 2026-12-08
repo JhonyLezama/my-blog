@@ -93,4 +93,38 @@ describe("blocksToSafeHtml", () => {
     );
     expect(html).toContain('<aside class="prose-verse">');
   });
+
+  it("convierte una tabla con fila de encabezado y la envuelve para scroll", () => {
+    const html = blocksToSafeHtml([
+      {
+        type: "table",
+        content: {
+          type: "tableContent",
+          headerRows: 1,
+          columnWidths: [null, null, null],
+          rows: [
+            {
+              cells: [
+                [{ type: "text", text: "Nombre", styles: {} }],
+                [{ type: "text", text: "Rol", styles: {} }],
+                [{ type: "text", text: "Nota", styles: {} }],
+              ],
+            },
+            {
+              cells: [
+                [{ type: "text", text: "Ana", styles: {} }],
+                [{ type: "text", text: "Admin", styles: {} }],
+                [{ type: "text", text: "Activa", styles: {} }],
+              ],
+            },
+          ],
+        },
+      },
+    ]);
+
+    expect(html).toContain('<div class="table-scroll">');
+    expect(html).toContain("<thead><tr><th>Nombre</th><th>Rol</th><th>Nota</th></tr></thead>");
+    expect(html).toContain("<tbody><tr><td>Ana</td><td>Admin</td><td>Activa</td></tr></tbody>");
+    expect(html).toContain("</table></div>");
+  });
 });
