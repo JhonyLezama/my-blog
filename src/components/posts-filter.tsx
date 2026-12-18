@@ -75,9 +75,17 @@ export function PostsFilter({ posts, locale, baseUrl }: PostsFilterProps) {
     <div className="space-y-6 pt-2">
       {/* Cabecera de sección + controles */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="font-display text-3xl font-semibold tracking-tight text-ink">
-          {t("latest")}
-        </h2>
+        <div className="flex items-center gap-3">
+          <h2 className="font-display text-3xl font-semibold tracking-tight text-ink">
+            {t("latest")}
+          </h2>
+          <Link
+            href="/blog"
+            className="font-ui text-sm font-medium text-olive transition-opacity hover:opacity-80"
+          >
+            {t("viewAll")}
+          </Link>
+        </div>
 
         {/* Buscador */}
         <div className="relative w-full sm:max-w-xs">

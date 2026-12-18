@@ -51,7 +51,8 @@
         "savedTitle": "Saved for later",
         "savedClear": "Clear",
         "savedRemove": "Remove from saved",
-        "savedArticleFallback": "Article"
+        "savedArticleFallback": "Article",
+        "viewAll": "View all"
     },
     "post": {
         "by": "By {author}",
@@ -366,5 +367,14 @@
         "noData": "No analytics data yet.",
         "errorLoading": "Could not load analytics. Please try again later.",
         "minutesSuffix": "min"
+    },
+    "blog": {
+        "eyebrow": "Blog",
+        "allTitle": "All articles",
+        "allSubtitle": "Browse all published reflections and articles.",
+        "loadMore": "Load more",
+        "loading": "Loading…",
+        "empty": "No articles found.",
+        "error": "Could not load more articles. Please try again."
     }
 }

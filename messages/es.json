@@ -51,7 +51,8 @@
         "savedTitle": "Mis guardados",
         "savedClear": "Limpiar",
         "savedRemove": "Quitar de guardados",
-        "savedArticleFallback": "Artículo"
+        "savedArticleFallback": "Artículo",
+        "viewAll": "Ver todos"
     },
     "post": {
         "by": "Por {author}",
@@ -366,5 +367,14 @@
         "noData": "Aún no hay datos de analítica.",
         "errorLoading": "No se pudo cargar la analítica. Inténtalo de nuevo más tarde.",
         "minutesSuffix": "min"
+    },
+    "blog": {
+        "eyebrow": "Blog",
+        "allTitle": "Todos los artículos",
+        "allSubtitle": "Explora todas las reflexiones y artículos publicados.",
+        "loadMore": "Cargar más",
+        "loading": "Cargando…",
+        "empty": "No se encontraron artículos.",
+        "error": "No se pudieron cargar más artículos. Inténtalo de nuevo."
     }
 }
