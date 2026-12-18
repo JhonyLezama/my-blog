@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Swiper, SwiperSlide } from "swiper/react";
+import "swiper/css";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/lib/i18n";
 import {
@@ -86,7 +88,16 @@ export function ContinueReadingSection({
         </button>
       </div>
 
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3.5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
+      <Swiper
+        className="-mx-4 !px-4 pb-1 sm:mx-0 sm:!px-0"
+        slidesPerView={2}
+        spaceBetween={10}
+        grabCursor
+        breakpoints={{
+          640: { slidesPerView: 3, spaceBetween: 14 },
+          1024: { slidesPerView: 3, spaceBetween: 14 },
+        }}
+      >
         {items.map((item) => {
           const isCompleted = item.progress >= 95;
           const progressLabel = isCompleted
@@ -96,10 +107,8 @@ export function ContinueReadingSection({
             : t("continueStarted");
 
           return (
-            <div
-              key={`${item.locale}:${item.slug}`}
-              className="group relative flex w-[78vw] max-w-[290px] shrink-0 snap-start flex-col justify-between rounded-xl border border-line bg-surface p-4 transition-all hover:border-olive/50 hover:shadow-sm sm:w-auto sm:max-w-none"
-            >
+            <SwiperSlide key={`${item.locale}:${item.slug}`} className="!h-auto">
+              <div className="group relative flex h-full flex-col justify-between rounded-xl border border-line bg-surface p-3 transition-all hover:border-olive/50 hover:shadow-sm sm:p-4">
               <button
                 type="button"
                 onClick={() => handleDismiss(item.slug)}
@@ -111,24 +120,24 @@ export function ContinueReadingSection({
 
               <Link
                 href={`/blog/${item.slug}`}
-                className="flex flex-1 flex-col justify-between gap-3 focus:outline-none"
+                className="flex flex-1 flex-col justify-between gap-2.5 focus:outline-none sm:gap-3"
               >
-                <div className="space-y-1.5 pr-6">
+                <div className="space-y-1 pr-6 sm:space-y-1.5">
                   <p className="truncate font-ui text-[10px] font-medium uppercase tracking-widest text-terracotta">
                     {item.category || t("continueArticleFallback")}
                   </p>
-                  <h3 className="font-display text-base font-semibold leading-snug text-ink line-clamp-2 transition-colors group-hover:text-olive">
+                  <h3 className="font-display text-[15px] font-semibold leading-snug text-ink line-clamp-2 transition-colors group-hover:text-olive sm:text-base">
                     {item.title}
                   </h3>
                 </div>
 
-                <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between gap-2 font-ui text-[11px]">
-                    <span className="text-muted">
+                <div className="space-y-1.5 pt-1 sm:space-y-2">
+                  <div className="flex items-center justify-between gap-1.5 font-ui text-[10px] sm:gap-2 sm:text-[11px]">
+                    <span className="truncate text-muted">
                       {tPost("readingTime", { minutes: item.readingMinutes })}
                     </span>
                     <span
-                      className={`font-medium tabular-nums ${
+                      className={`shrink-0 font-medium tabular-nums ${
                         isCompleted
                           ? "text-olive"
                           : item.progress > 0
@@ -154,9 +163,10 @@ export function ContinueReadingSection({
                 </div>
               </Link>
             </div>
+            </SwiperSlide>
           );
         })}
-      </div>
+      </Swiper>
     </section>
   );
 }
