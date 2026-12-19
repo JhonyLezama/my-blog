@@ -544,6 +544,60 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
     }
   }
 
+  function exportAudioText() {
+    setAudioError(null);
+    setAudioNotice(null);
+
+    const snapshot = snapshotWithEditor(translations);
+    const item = snapshot[activeLocale];
+    const html = item.contentHtml || "";
+    const plain = html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|li|h1|h2|h3|h4|h5|h6|blockquote|tr)>/gi, "\n")
+      .replace(/<li[^>]*>/gi, "- ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/\r/g, "")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n[ \t]+/g, "\n")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+
+    const title = item.title.trim();
+    const text = (title ? `${title}\n\n${plain}` : plain).trim();
+    if (!text) {
+      setAudioError(t("audioExportEmpty"));
+      return;
+    }
+
+    const slug = (item.slug || title || "articulo")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "articulo";
+
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${slug}-${activeLocale}-audio.txt`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setAudioNotice(t("audioExportSuccess", { locale: activeLocale.toUpperCase() }));
+  }
+
   async function generateAudio() {
     setAudioError(null);
     setAudioNotice(null);
@@ -1133,9 +1187,32 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
+                  onClick={exportAudioText}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-olive bg-olive px-4 py-2 font-ui text-xs font-medium text-white transition-colors hover:opacity-90 sm:text-sm"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" x2="12" y1="15" y2="3" />
+                  </svg>
+                  <span>{t("audioExportButton", { locale: activeLocale.toUpperCase() })}</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => void generateAudio()}
                   disabled={audioGenerating || audioUploading}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-olive bg-olive px-4 py-2 font-ui text-xs font-medium text-white transition-colors hover:opacity-90 disabled:opacity-60 sm:text-sm"
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-olive bg-olive/10 px-4 py-2 font-ui text-xs font-medium text-olive transition-colors hover:bg-olive hover:text-white disabled:opacity-60 sm:text-sm"
+                  title={t("audioGenerateApiHint")}
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -1161,7 +1238,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
                 </button>
 
                 <label
-                  className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-olive bg-olive/10 px-4 py-2 font-ui text-xs font-medium text-olive transition-colors hover:bg-olive hover:text-white sm:text-sm ${
+                  className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2 font-ui text-xs font-medium text-ink transition-colors hover:border-olive hover:text-olive sm:text-sm ${
                     audioUploading ? "pointer-events-none opacity-60" : ""
                   }`}
                 >

@@ -224,7 +224,11 @@
         "audioGenerating": "Generating audio…",
         "audioGenerateSuccess": "Audio generated ({locale}).",
         "audioGenerateError": "Could not generate the audio.",
-        "audioGenerateNeedSave": "Save the article before generating audio."
+        "audioGenerateNeedSave": "Save the article before generating audio.",
+        "audioExportButton": "Export text ({locale})",
+        "audioExportSuccess": "Text exported ({locale}). Upload or paste it into ElevenLabs to generate the audio.",
+        "audioExportEmpty": "There is no content to export for this language.",
+        "audioGenerateApiHint": "Generate via API (requires a compatible ElevenLabs plan/voice)"
     },
     "comments": {
         "title": "Comments",
