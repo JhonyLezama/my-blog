@@ -31,17 +31,52 @@ export function AudioPlayer({ src, title, className = "" }: AudioPlayerProps) {
     const audio = audioRef.current;
     if (!audio) return;
 
-    const updateTime = () => setCurrentTime(audio.currentTime);
-    const updateDuration = () => setDuration(audio.duration || 0);
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+
+    const syncDuration = () => {
+      const a = audioRef.current;
+      if (!a) return;
+      const d = a.duration;
+      if (Number.isFinite(d) && d > 0) {
+        setDuration(d);
+        return;
+      }
+      // Algunos audios (VBR/streaming) reportan Infinity hasta tener seekable.
+      try {
+        if (a.seekable && a.seekable.length > 0) {
+          const end = a.seekable.end(a.seekable.length - 1);
+          if (Number.isFinite(end) && end > 0) setDuration(end);
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    const updateTime = () => {
+      const a = audioRef.current;
+      if (!a) return;
+      setCurrentTime(a.currentTime);
+      // Fallback: algunos navegadores resuelven la duración tarde.
+      syncDuration();
+    };
     const onEnded = () => setIsPlaying(false);
 
     audio.addEventListener("timeupdate", updateTime);
-    audio.addEventListener("loadedmetadata", updateDuration);
+    audio.addEventListener("loadedmetadata", syncDuration);
+    audio.addEventListener("durationchange", syncDuration);
+    audio.addEventListener("loadeddata", syncDuration);
     audio.addEventListener("ended", onEnded);
+
+    // Si el navegador ya tiene metadata cargada.
+    syncDuration();
 
     return () => {
       audio.removeEventListener("timeupdate", updateTime);
-      audio.removeEventListener("loadedmetadata", updateDuration);
+      audio.removeEventListener("loadedmetadata", syncDuration);
+      audio.removeEventListener("durationchange", syncDuration);
+      audio.removeEventListener("loadeddata", syncDuration);
       audio.removeEventListener("ended", onEnded);
     };
   }, [src]);
@@ -62,6 +97,7 @@ export function AudioPlayer({ src, title, className = "" }: AudioPlayerProps) {
     const audio = audioRef.current;
     if (!audio) return;
     const time = Number(e.target.value);
+    if (!Number.isFinite(time)) return;
     audio.currentTime = time;
     setCurrentTime(time);
   };
@@ -131,14 +167,16 @@ export function AudioPlayer({ src, title, className = "" }: AudioPlayerProps) {
             <input
               type="range"
               min={0}
-              max={duration || 100}
-              value={currentTime}
+              max={duration > 0 ? duration : 0}
+              step={0.1}
+              value={Math.min(currentTime, duration > 0 ? duration : currentTime)}
               onChange={handleSeek}
-              className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-line accent-olive outline-none"
+              disabled={duration <= 0}
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-line accent-olive outline-none disabled:cursor-default disabled:opacity-60"
             />
             <div className="flex justify-between font-ui text-[11px] text-muted">
               <span>{formatTime(currentTime)}</span>
-              <span>{formatTime(duration)}</span>
+              <span>{duration > 0 ? formatTime(duration) : "--:--"}</span>
             </div>
           </div>
         </div>
