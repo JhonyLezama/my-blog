@@ -12,6 +12,8 @@ export interface EditorTranslation {
   seoTitle: string;
   seoDescription: string;
   isPublished: boolean;
+  audioPath?: string | null;
+  audioTitle?: string | null;
 }
 
 export interface EditorInitialData {
@@ -19,8 +21,6 @@ export interface EditorInitialData {
   status: string;
   categoryId: string | null;
   featured?: boolean;
-  audioPath?: string | null;
-  audioTitle?: string | null;
   scheduledFor: string | null;
   categories: Array<{ id: string; name_es: string; name_en: string }>;
   translations: Record<EditorLocale, EditorTranslation>;
@@ -37,6 +37,8 @@ export function emptyTranslation(locale: EditorLocale): EditorTranslation {
     seoTitle: "",
     seoDescription: "",
     isPublished: false,
+    audioPath: null,
+    audioTitle: null,
   };
 }
 

@@ -20,6 +20,8 @@ interface TranslationRow {
   seo_title: string | null;
   seo_description: string | null;
   is_published: boolean;
+  audio_path: string | null;
+  audio_title: string | null;
 }
 
 function translationFrom(
@@ -37,6 +39,8 @@ function translationFrom(
     seoTitle: row.seo_title ?? "",
     seoDescription: row.seo_description ?? "",
     isPublished: row.is_published,
+    audioPath: row.audio_path ?? null,
+    audioTitle: row.audio_title ?? null,
   };
 }
 
@@ -52,13 +56,13 @@ export default async function EditArticlePage({
     await Promise.all([
       supabase
         .from("posts")
-        .select("id, category_id, featured, status, scheduled_for, audio_path, audio_title")
+        .select("id, category_id, featured, status, scheduled_for")
         .eq("id", id)
         .maybeSingle(),
       supabase
         .from("post_translations")
         .select(
-          "locale, title, slug, excerpt, content_json, content_html, seo_title, seo_description, is_published"
+          "locale, title, slug, excerpt, content_json, content_html, seo_title, seo_description, is_published, audio_path, audio_title"
         )
         .eq("post_id", id),
       supabase.from("categories").select("id, name_es, name_en").order("name_es"),
@@ -72,8 +76,6 @@ export default async function EditArticlePage({
     status: post.status,
     categoryId: post.category_id ?? null,
     featured: Boolean(post.featured),
-    audioPath: (post as { audio_path?: string | null }).audio_path ?? null,
-    audioTitle: (post as { audio_title?: string | null }).audio_title ?? null,
     scheduledFor: post.scheduled_for ?? null,
     categories: (categories ?? []) as EditorInitialData["categories"],
     translations: {

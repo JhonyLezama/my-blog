@@ -218,7 +218,13 @@
         "translateOverwriteTitle": "Reemplazar traducción existente",
         "translateOverwriteConfirm": "La versión en {locale} ya tiene contenido. ¿Deseas sobrescribirla con la traducción automática de DeepL?",
         "translatePendingBadge": "Sin EN",
-        "translateBatchSuccess": "Artículo traducido al inglés y guardado."
+        "translateBatchSuccess": "Artículo traducido al inglés y guardado.",
+        "audioPerLocaleHint": "Cada idioma (ES/EN) tiene su propio audio. El botón genera el audio del idioma activo.",
+        "audioGenerateButton": "Generar audio ({locale})",
+        "audioGenerating": "Generando audio…",
+        "audioGenerateSuccess": "Audio generado ({locale}).",
+        "audioGenerateError": "No se pudo generar el audio.",
+        "audioGenerateNeedSave": "Guarda el artículo antes de generar el audio."
     },
     "comments": {
         "title": "Comentarios",

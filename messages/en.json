@@ -218,7 +218,13 @@
         "translateOverwriteTitle": "Replace existing translation",
         "translateOverwriteConfirm": "The {locale} version already has content. Do you want to overwrite it with DeepL's automatic translation?",
         "translatePendingBadge": "No EN",
-        "translateBatchSuccess": "Article translated to English and saved."
+        "translateBatchSuccess": "Article translated to English and saved.",
+        "audioPerLocaleHint": "Each language (ES/EN) has its own audio. The button generates audio for the active language.",
+        "audioGenerateButton": "Generate audio ({locale})",
+        "audioGenerating": "Generating audio…",
+        "audioGenerateSuccess": "Audio generated ({locale}).",
+        "audioGenerateError": "Could not generate the audio.",
+        "audioGenerateNeedSave": "Save the article before generating audio."
     },
     "comments": {
         "title": "Comments",

@@ -127,8 +127,6 @@ export async function saveArticle(
     const postValues = {
       category_id: data.categoryId ?? null,
       featured: Boolean(data.featured),
-      audio_path: data.audioPath ?? null,
-      audio_title: data.audioTitle ?? null,
       status: effectiveMode,
       published_at: publishedAt,
       scheduled_for:
@@ -173,6 +171,8 @@ export async function saveArticle(
       seo_title: translation.seoTitle ?? null,
       seo_description: translation.seoDescription ?? null,
       reading_minutes: readingMinutes(translation.contentHtml),
+      audio_path: translation.audioPath?.trim() || null,
+      audio_title: translation.audioTitle?.trim() || null,
       is_published:
         effectiveMode === "published" || effectiveMode === "scheduled"
           ? true

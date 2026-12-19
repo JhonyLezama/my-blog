@@ -148,7 +148,7 @@ export default async function PostPage({
   const { data } = await supabase
     .from("post_translations")
     .select(
-      `title, excerpt, content_html, seo_title, seo_description, og_image_path, reading_minutes,
+      `title, excerpt, content_html, seo_title, seo_description, og_image_path, reading_minutes, audio_path, audio_title,
        posts!inner(id, author_id, category_id, status, published_at, updated_at, cover_path, audio_path, audio_title,
          categories(slug, name_es, name_en))`
     )
@@ -173,6 +173,8 @@ export default async function PostPage({
     seo_title: string | null;
     og_image_path: string | null;
     reading_minutes: number;
+    audio_path?: string | null;
+    audio_title?: string | null;
     posts: {
       id: string;
       author_id: string;
@@ -200,9 +202,11 @@ export default async function PostPage({
     : {};
 
   const author = await fetchAuthorProfile(supabase, post.posts.author_id);
+  const audioPath = post.audio_path ?? post.posts.audio_path ?? null;
+  const audioTitle = post.audio_title ?? post.posts.audio_title ?? null;
   const audioUrl = resolveAudioUrl(
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-    post.posts.audio_path
+    audioPath
   );
 
   const minutes = post.reading_minutes || readingMinutes(post.content_html);
@@ -312,7 +316,7 @@ export default async function PostPage({
         slug={slug}
         author={author}
         audioUrl={audioUrl}
-        audioTitle={post.posts?.audio_title}
+        audioTitle={audioTitle}
         sharePath={`/${locale}/blog/${slug}`}
         shareUrl={`${siteOrigin}/${locale}/blog/${slug}`}
         postId={post.posts.id}

@@ -57,8 +57,6 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
   const [translations, setTranslations] = useState(initial.translations);
   const [categoryId, setCategoryId] = useState(initial.categoryId ?? "");
   const [featured, setFeatured] = useState(Boolean(initial.featured));
-  const [audioPath, setAudioPath] = useState(initial.audioPath ?? "");
-  const [audioTitle, setAudioTitle] = useState(initial.audioTitle ?? "");
   const [scheduledFor, setScheduledFor] = useState(initial.scheduledFor ?? "");
   const [articleId, setArticleId] = useState(initial.id ?? "");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">(
@@ -72,7 +70,9 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
   const [uploading, setUploading] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [audioUploading, setAudioUploading] = useState(false);
+  const [audioGenerating, setAudioGenerating] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [audioNotice, setAudioNotice] = useState<string | null>(null);
 
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "laptop">("laptop");
@@ -178,8 +178,6 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
         id: articleId || undefined,
         categoryId: categoryId || null,
         featured,
-        audioPath: audioPath.trim() || null,
-        audioTitle: audioTitle.trim() || null,
         status,
         scheduledFor:
           status === "scheduled" && scheduledFor
@@ -197,6 +195,8 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
             seoTitle: item.seoTitle.trim() || null,
             seoDescription: item.seoDescription.trim() || null,
             readingMinutes: 1,
+            audioPath: item.audioPath?.trim() || null,
+            audioTitle: item.audioTitle?.trim() || null,
             isPublished:
               mode === "keep"
                 ? item.isPublished
@@ -205,11 +205,14 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
         }),
       };
     },
-    [articleId, categoryId, featured, audioPath, audioTitle, scheduledFor]
+    [articleId, categoryId, featured, scheduledFor]
   );
 
   const commit = useCallback(
-    async (mode: SaveMode, value?: Record<EditorLocale, EditorTranslation>) => {
+    async (
+      mode: SaveMode,
+      value?: Record<EditorLocale, EditorTranslation>
+    ): Promise<string | null> => {
       const snapshot = value ?? snapshotWithEditor(translations);
       setFieldErrors({});
       const locales: EditorLocale[] = ["es", "en"];
@@ -223,7 +226,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
         setFieldErrors({
           [`${activeLocale}.title`]: t(anyText ? "titleMin" : "titleRequired"),
         });
-        return;
+        return null;
       }
       const tooShort = locales.find(
         (locale) =>
@@ -234,13 +237,13 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
         setSaveState("error");
         setSaveError(`${t("titleLabel")} (${tooShort.toUpperCase()}): ${t("titleMin")}`);
         setFieldErrors({ [`${tooShort}.title`]: t("titleMin") });
-        return;
+        return null;
       }
       if (mode === "scheduled" && !scheduledFor) {
         setSaveState("error");
         setSaveError(t("scheduleRequired"));
         setFieldErrors({ scheduledFor: t("scheduleRequired") });
-        return;
+        return null;
       }
       setSaveState("saving");
       const inputStatus =
@@ -252,7 +255,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
         setSaveState("error");
         setSaveError(result.error);
         setFieldErrors(result.fields);
-        return;
+        return null;
       }
       setArticleId(result.id);
       setTranslations((current) => {
@@ -269,6 +272,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
       setSaveError(null);
       setFieldErrors({});
       if (mode !== "keep") router.push("/admin/articles");
+      return result.id;
     },
     [activeLocale, buildInput, router, snapshotWithEditor, t, translations]
   );
@@ -284,7 +288,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
     }, 2000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [translations, categoryId, featured, audioPath, audioTitle, scheduledFor]);
+  }, [translations, categoryId, featured, scheduledFor]);
 
   function updateTranslation(field: keyof EditorTranslation, value: string) {
     setTranslations((current) => ({
@@ -496,6 +500,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
 
   async function uploadAudio(file: File) {
     setAudioError(null);
+    setAudioNotice(null);
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
     const isAudio = file.type.startsWith("audio/") || AUDIO_EXTENSIONS.has(ext);
     if (!isAudio) {
@@ -528,7 +533,10 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
       }
 
       const { data } = supabase.storage.from("media").getPublicUrl(path);
-      setAudioPath(data.publicUrl);
+      setTranslations((current) => ({
+        ...current,
+        [activeLocale]: { ...current[activeLocale], audioPath: data.publicUrl },
+      }));
     } catch {
       setAudioError(t("audioUploadError"));
     } finally {
@@ -536,11 +544,63 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
     }
   }
 
+  async function generateAudio() {
+    setAudioError(null);
+    setAudioNotice(null);
+
+    // Guardar primero para que la generación use el contenido más reciente.
+    const snapshot = snapshotWithEditor(translations);
+    const savedId = (await commit("keep", snapshot)) ?? articleId;
+    if (!savedId) {
+      setAudioError(t("audioGenerateNeedSave"));
+      return;
+    }
+
+    setAudioGenerating(true);
+    try {
+      const response = await fetch("/api/audio/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId: savedId, locale: activeLocale }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        audioPath?: string;
+        audioTitle?: string | null;
+      };
+
+      if (!response.ok || !payload.ok || !payload.audioPath) {
+        setAudioError(payload.error ?? t("audioGenerateError"));
+        return;
+      }
+
+      setTranslations((current) => ({
+        ...current,
+        [activeLocale]: {
+          ...current[activeLocale],
+          audioPath: payload.audioPath ?? null,
+          audioTitle:
+            current[activeLocale].audioTitle?.trim() ||
+            payload.audioTitle ||
+            current[activeLocale].title ||
+            null,
+        },
+      }));
+      setAudioNotice(t("audioGenerateSuccess", { locale: activeLocale.toUpperCase() }));
+    } catch {
+      setAudioError(t("audioGenerateError"));
+    } finally {
+      setAudioGenerating(false);
+    }
+  }
+
   function openPreview() {
     const category = initial.categories.find((item) => item.id === categoryId);
+    const activeAudio = translations[activeLocale];
     setPreviewProps(
       buildPreviewProps({
-        title: translations[activeLocale].title,
+        title: activeAudio.title,
         contentHtml: editor.blocksToHTMLLossy(),
         categoryName:
           (activeLocale === "en" ? category?.name_en : category?.name_es) ?? "",
@@ -548,20 +608,20 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
         scheduledFor,
         audioUrl: resolveAudioUrl(
           process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-          audioPath
+          activeAudio.audioPath ?? null
         ),
-        audioTitle: audioTitle.trim() || null,
+        audioTitle: activeAudio.audioTitle?.trim() || null,
       })
     );
     setPreviewOpen(true);
   }
 
+  const active = translations[activeLocale];
+  const activeAudioPath = active.audioPath ?? "";
   const resolvedAudioUrl = resolveAudioUrl(
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-    audioPath
+    activeAudioPath
   );
-
-  const active = translations[activeLocale];
   const hasSeoErrors = Boolean(
     fieldErrors[`${activeLocale}.slug`] ||
       fieldErrors[`${activeLocale}.excerpt`] ||
@@ -1054,55 +1114,97 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
           </label>
 
           <div className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <span className="block font-ui text-sm font-medium text-ink">
-                  {t("audioSectionTitle")}
+                  {t("audioSectionTitle")}{" "}
+                  <span className="ml-1 rounded-full border border-line bg-background px-2 py-0.5 font-ui text-[10px] uppercase tracking-wider text-muted">
+                    {activeLocale.toUpperCase()}
+                  </span>
                 </span>
                 <span className="block font-ui text-xs text-muted">
                   {t("audioSectionHint")}
                 </span>
+                <span className="mt-1 block font-ui text-[11px] text-muted">
+                  {t("audioPerLocaleHint")}
+                </span>
               </div>
 
-              <label
-                className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-olive bg-olive/10 px-4 py-2 font-ui text-xs font-medium text-olive transition-colors hover:bg-olive hover:text-white sm:text-sm ${
-                  audioUploading ? "pointer-events-none opacity-60" : ""
-                }`}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-4 w-4"
-                  aria-hidden="true"
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void generateAudio()}
+                  disabled={audioGenerating || audioUploading}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-olive bg-olive px-4 py-2 font-ui text-xs font-medium text-white transition-colors hover:opacity-90 disabled:opacity-60 sm:text-sm"
                 >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" x2="12" y1="3" y2="15" />
-                </svg>
-                <span>
-                  {audioUploading ? t("audioUploading") : t("audioUploadButton")}
-                </span>
-                <input
-                  type="file"
-                  accept=".mp3,.m4a,.wav,.ogg,.aac,audio/mpeg,audio/*"
-                  disabled={audioUploading}
-                  className="hidden"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (file) void uploadAudio(file);
-                  }}
-                />
-              </label>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className={`h-4 w-4 ${audioGenerating ? "animate-pulse" : ""}`}
+                    aria-hidden="true"
+                  >
+                    <path d="M12 3v18" />
+                    <path d="M8 7v10" />
+                    <path d="M16 7v10" />
+                    <path d="M4 10v4" />
+                    <path d="M20 10v4" />
+                  </svg>
+                  <span>
+                    {audioGenerating
+                      ? t("audioGenerating")
+                      : t("audioGenerateButton", { locale: activeLocale.toUpperCase() })}
+                  </span>
+                </button>
+
+                <label
+                  className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-olive bg-olive/10 px-4 py-2 font-ui text-xs font-medium text-olive transition-colors hover:bg-olive hover:text-white sm:text-sm ${
+                    audioUploading ? "pointer-events-none opacity-60" : ""
+                  }`}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" x2="12" y1="3" y2="15" />
+                  </svg>
+                  <span>
+                    {audioUploading ? t("audioUploading") : t("audioUploadButton")}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".mp3,.m4a,.wav,.ogg,.aac,audio/mpeg,audio/*"
+                    disabled={audioUploading}
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) void uploadAudio(file);
+                    }}
+                  />
+                </label>
+              </div>
             </div>
 
             {audioError && (
               <p className="rounded-lg border border-terracotta/30 bg-terracotta/10 px-3 py-2 font-ui text-xs text-terracotta">
                 {audioError}
+              </p>
+            )}
+            {audioNotice && !audioError && (
+              <p className="rounded-lg border border-olive/30 bg-olive/10 px-3 py-2 font-ui text-xs text-olive">
+                {audioNotice}
               </p>
             )}
 
@@ -1115,8 +1217,13 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
                   type="text"
                   placeholder={t("audioTitlePlaceholder")}
                   className={inputClass}
-                  value={audioTitle}
-                  onChange={(e) => setAudioTitle(e.target.value)}
+                  value={active.audioTitle ?? ""}
+                  onChange={(e) =>
+                    setTranslations((current) => ({
+                      ...current,
+                      [activeLocale]: { ...current[activeLocale], audioTitle: e.target.value },
+                    }))
+                  }
                 />
               </label>
 
@@ -1128,12 +1235,16 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
                   >
                     {t("audioUrlLabel")}
                   </label>
-                  {audioPath.trim() && (
+                  {activeAudioPath.trim() && (
                     <button
                       type="button"
                       onClick={() => {
-                        setAudioPath("");
                         setAudioError(null);
+                        setAudioNotice(null);
+                        setTranslations((current) => ({
+                          ...current,
+                          [activeLocale]: { ...current[activeLocale], audioPath: "" },
+                        }));
                       }}
                       className="font-ui text-xs text-muted underline-offset-2 hover:text-terracotta hover:underline"
                     >
@@ -1146,10 +1257,15 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
                   type="url"
                   placeholder={t("audioUrlPlaceholder")}
                   className={inputClass}
-                  value={audioPath}
+                  value={activeAudioPath}
                   onChange={(e) => {
+                    const value = e.target.value;
                     setAudioError(null);
-                    setAudioPath(e.target.value);
+                    setAudioNotice(null);
+                    setTranslations((current) => ({
+                      ...current,
+                      [activeLocale]: { ...current[activeLocale], audioPath: value },
+                    }));
                   }}
                 />
               </div>
