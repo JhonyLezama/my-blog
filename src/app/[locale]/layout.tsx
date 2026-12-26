@@ -124,14 +124,14 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} suppressHydrationWarning>
       <body
-        className={`${fraunces.variable} ${sourceSerif.variable} ${inter.variable} min-h-screen bg-paper text-ink antialiased`}
+        className={`${fraunces.variable} ${sourceSerif.variable} ${inter.variable} flex min-h-screen flex-col bg-paper text-ink antialiased`}
       >
         <ThemeProvider>
           <NextIntlClientProvider messages={messages}>
             <LocaleAlternatesProvider>
               <PageViewTracker locale={locale} />
               <SiteHeader logoUrl={branding.logoUrl} isAdmin={isAdmin} isAuthenticated={Boolean(user)} />
-              <main className="mx-auto max-w-5xl px-5 py-10">{children}</main>
+              <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">{children}</main>
               <Suspense fallback={null}>
                 <AccessToast />
               </Suspense>
