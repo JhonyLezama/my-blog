@@ -609,17 +609,14 @@ export function ArticlesAdmin({
 
       {/* Sheet de filtros (móvil) */}
       {showFilters && (
-        <div
-          className="fixed inset-0 z-50 flex items-end bg-black/50 p-0 backdrop-blur-sm sm:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("filters")}
-          onClick={() => setShowFilters(false)}
-        >
-          <div
-            className="w-full rounded-t-2xl border-t border-line bg-surface p-5 pb-8 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="fixed inset-x-0 top-0 z-50 h-[100dvh] sm:hidden" role="dialog" aria-modal="true" aria-label={t("filters")}>
+          <button
+            type="button"
+            aria-label={t("close")}
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ease-out animate-[fade-in_220ms_ease-out]"
+            onClick={() => setShowFilters(false)}
+          />
+          <div className="absolute inset-x-0 -bottom-px max-h-[85dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border-t border-line bg-surface p-5 pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] shadow-xl transition-transform duration-300 ease-out animate-[sheet-up_260ms_cubic-bezier(0.22,1,0.36,1)]">
             <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" />
             <div className="mb-5 flex items-center justify-between gap-4">
               <h2 className="font-display text-xl">{t("filters")}</h2>
