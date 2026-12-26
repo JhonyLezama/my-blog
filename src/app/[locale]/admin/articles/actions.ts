@@ -225,6 +225,67 @@ export async function deleteArticle(
   }
 }
 
+export async function setArticleVisibility(input: {
+  id: string;
+  visible: boolean;
+}): Promise<{ ok: boolean; error?: string; status?: "draft" | "published" }> {
+  try {
+    if (!input.id || typeof input.id !== "string") {
+      return { ok: false, error: "ID de artículo no válido" };
+    }
+
+    const { supabase } = await requireAdmin();
+
+    const { data: currentPost, error: fetchError } = await supabase
+      .from("posts")
+      .select("id, status, published_at")
+      .eq("id", input.id)
+      .maybeSingle();
+
+    if (fetchError) {
+      return { ok: false, error: fetchError.message };
+    }
+    if (!currentPost) {
+      return { ok: false, error: "Artículo no encontrado" };
+    }
+
+    const nextStatus = input.visible ? "published" : "draft";
+    const publishedAt = input.visible
+      ? (currentPost.published_at ?? new Date().toISOString())
+      : null;
+
+    const { error: postError } = await supabase
+      .from("posts")
+      .update({
+        status: nextStatus,
+        published_at: publishedAt,
+        scheduled_for: null,
+      })
+      .eq("id", input.id);
+
+    if (postError) {
+      return { ok: false, error: postError.message };
+    }
+
+    const { error: translationsError } = await supabase
+      .from("post_translations")
+      .update({ is_published: input.visible })
+      .eq("post_id", input.id);
+
+    if (translationsError) {
+      return { ok: false, error: translationsError.message };
+    }
+
+    revalidatePublic();
+    return { ok: true, status: nextStatus };
+  } catch (caught) {
+    return {
+      ok: false,
+      error: caught instanceof Error ? caught.message : "Error inesperado",
+    };
+  }
+}
+
 export type TranslateDraftResult =
   | { ok: true; translation: TranslatedArticleDraft }
   | { ok: false; error: string };
