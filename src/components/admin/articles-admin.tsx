@@ -308,10 +308,15 @@ export function ArticlesAdmin({
 
             <button
               type="button"
-              onClick={() => setShowFilters(true)}
+              onClick={() => setShowFilters((v) => !v)}
               aria-label={t("filters")}
               title={t("filters")}
-              className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-olive hover:text-olive sm:hidden"
+              aria-expanded={showFilters}
+              className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border bg-surface transition-colors hover:border-olive hover:text-olive ${
+                showFilters || filters.year || filters.month
+                  ? "border-olive text-olive"
+                  : "border-line text-muted"
+              }`}
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
                 <path d="M4 5h16" />
@@ -326,46 +331,60 @@ export function ArticlesAdmin({
         </div>
 
         <div className="hidden flex-wrap items-center gap-3 font-ui text-xs sm:flex sm:text-sm">
-          <label className="flex items-center gap-2 text-muted">
-            <span>{t("year")}</span>
-            <select
-              value={filters.year ? String(filters.year) : ""}
-              onChange={(e) =>
-                pushFilters({
-                  year: e.target.value,
-                  month: e.target.value ? (filters.month ? String(filters.month) : "") : "",
-                  page: 1,
-                })
-              }
-              className="rounded-full border border-line bg-surface px-3 py-1.5 text-ink outline-none focus:border-olive"
-            >
-              <option value="">{t("allYears")}</option>
-              {availableYears.map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
-          </label>
+          {showFilters && (
+            <>
+              <label className="flex items-center gap-2 text-muted">
+                <span>{t("year")}</span>
+                <select
+                  value={filters.year ? String(filters.year) : ""}
+                  onChange={(e) =>
+                    pushFilters({
+                      year: e.target.value,
+                      month: e.target.value ? (filters.month ? String(filters.month) : "") : "",
+                      page: 1,
+                    })
+                  }
+                  className="rounded-full border border-line bg-surface px-3 py-1.5 text-ink outline-none focus:border-olive"
+                >
+                  <option value="">{t("allYears")}</option>
+                  {availableYears.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-          <label className="flex items-center gap-2 text-muted">
-            <span>{t("month")}</span>
-            <select
-              value={filters.month ? String(filters.month) : ""}
-              onChange={(e) => pushFilters({ month: e.target.value, page: 1 })}
-              disabled={!filters.year}
-              className="rounded-full border border-line bg-surface px-3 py-1.5 text-ink outline-none focus:border-olive disabled:opacity-50"
-            >
-              <option value="">{t("allMonths")}</option>
-              {MONTHS.map((month) => (
-                <option key={month} value={month}>
-                  {monthLabels.get(month)}
-                </option>
-              ))}
-            </select>
-          </label>
+              <label className="flex items-center gap-2 text-muted">
+                <span>{t("month")}</span>
+                <select
+                  value={filters.month ? String(filters.month) : ""}
+                  onChange={(e) => pushFilters({ month: e.target.value, page: 1 })}
+                  disabled={!filters.year}
+                  className="rounded-full border border-line bg-surface px-3 py-1.5 text-ink outline-none focus:border-olive disabled:opacity-50"
+                >
+                  <option value="">{t("allMonths")}</option>
+                  {MONTHS.map((month) => (
+                    <option key={month} value={month}>
+                      {monthLabels.get(month)}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-          <p className="ml-auto text-muted">
+              {(filters.year || filters.month) && (
+                <button
+                  type="button"
+                  onClick={() => pushFilters({ year: "", month: "", page: 1 })}
+                  className="text-olive hover:underline"
+                >
+                  {t("clearFilters")}
+                </button>
+              )}
+            </>
+          )}
+
+          <p className={`text-muted ${showFilters ? "ml-auto" : ""}`}>
             {t("resultsCount", { count: total })}
           </p>
         </div>
