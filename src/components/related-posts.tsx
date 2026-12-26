@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/lib/i18n";
 import type { RelatedPostItem } from "@/lib/related-posts";
 import { formatPostDate, postCardImageUrl } from "@/lib/post-cards";
+import { CategoryIcon } from "./category-icon";
 
 interface RelatedPostsProps {
   posts: RelatedPostItem[];
@@ -74,7 +75,8 @@ export function RelatedPosts({ posts, locale }: RelatedPostsProps) {
               <div className="flex flex-1 flex-col justify-between p-4 space-y-2">
                 <div className="space-y-1.5">
                   {post.categoryName && (
-                    <p className="font-ui text-[11px] font-medium uppercase tracking-wider text-terracotta">
+                    <p className="inline-flex items-center gap-1.5 font-ui text-[11px] font-medium uppercase tracking-wider text-terracotta">
+                      <CategoryIcon icon={post.categoryIcon} className="h-3 w-3" />
                       {post.categoryName}
                     </p>
                   )}

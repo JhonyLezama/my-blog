@@ -13,7 +13,7 @@ export interface BlogListPost {
   reading_minutes: number;
   published_at: string | null;
   cover_path: string | null;
-  categories: { slug: string; name_es: string; name_en: string } | null;
+  categories: { slug: string; name_es: string; name_en: string; icon: string | null } | null;
 }
 
 export interface FetchPublishedPostsInput {
@@ -49,8 +49,8 @@ export async function fetchPublishedPosts(
     const visibility = publicVisibilityQuery();
 
     const categorySelect = categorySlug
-      ? "categories!inner(slug, name_es, name_en)"
-      : "categories(slug, name_es, name_en)";
+      ? "categories!inner(slug, name_es, name_en, icon)"
+      : "categories(slug, name_es, name_en, icon)";
 
     let q = supabase
       .from("post_translations")
@@ -88,7 +88,7 @@ export async function fetchPublishedPosts(
       posts: {
         published_at: string | null;
         cover_path: string | null;
-        categories: { slug: string; name_es: string; name_en: string } | null;
+        categories: { slug: string; name_es: string; name_en: string; icon: string | null } | null;
       };
     }>).map((p) => ({
       id: p.id,

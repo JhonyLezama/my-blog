@@ -16,7 +16,7 @@ export interface FilterPost {
   published_at: string | null;
   cover_path: string | null;
   featured: boolean;
-  categories: { slug: string; name_es: string; name_en: string } | null;
+  categories: { slug: string; name_es: string; name_en: string; icon: string | null } | null;
 }
 
 interface PostsFilterProps {
@@ -178,6 +178,7 @@ export function PostsFilter({ posts, locale, baseUrl }: PostsFilterProps) {
                     locale === "en"
                       ? (p.categories?.name_en ?? null)
                       : (p.categories?.name_es ?? null),
+                  categoryIcon: p.categories?.icon ?? null,
                 }}
                 locale={locale}
                 baseUrl={baseUrl}

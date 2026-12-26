@@ -13,6 +13,7 @@ import { ShareButtons } from "@/components/share-buttons";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { FavoriteButton } from "@/components/favorite-button";
 import { PostReactions } from "@/components/post-reactions";
+import { CategoryIcon } from "@/components/category-icon";
 import type { PostReactionCounts, PostReactionKind } from "@/lib/post-reactions";
 import {
   InlineTableOfContents,
@@ -32,6 +33,7 @@ export interface ArticleViewProps {
   minutes: number;
   date: string;
   category: string;
+  categoryIcon?: string | null;
   locale: Locale;
   /** Slug público del artículo para registrar el historial local de lectura. */
   slug?: string;
@@ -56,6 +58,7 @@ export function ArticleView({
   minutes,
   date,
   category,
+  categoryIcon,
   locale,
   slug,
   author,
@@ -169,7 +172,8 @@ export function ArticleView({
       )}
 
       <header className="space-y-4 border-b border-line pb-6">
-        <p className="font-ui text-xs uppercase tracking-widest text-terracotta">
+        <p className="inline-flex items-center gap-2 font-ui text-xs uppercase tracking-widest text-terracotta">
+          <CategoryIcon icon={categoryIcon} className="h-3.5 w-3.5" />
           {category}
         </p>
         <h1 className="font-display text-4xl sm:text-5xl">{title}</h1>

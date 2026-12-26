@@ -150,7 +150,7 @@ export default async function PostPage({
     .select(
       `title, excerpt, content_html, seo_title, seo_description, og_image_path, reading_minutes, audio_path, audio_title,
        posts!inner(id, author_id, category_id, status, published_at, updated_at, cover_path, audio_path, audio_title,
-         categories(slug, name_es, name_en))`
+         categories(slug, name_es, name_en, icon))`
     )
     .eq("locale", locale)
     .eq("slug", slug)
@@ -184,7 +184,7 @@ export default async function PostPage({
       category_id: string | null;
       audio_path?: string | null;
       audio_title?: string | null;
-      categories: { slug: string; name_es: string; name_en: string } | null;
+      categories: { slug: string; name_es: string; name_en: string; icon: string | null } | null;
     };
   };
 
@@ -215,6 +215,7 @@ export default async function PostPage({
     : "";
   const categoryName =
     locale === "en" ? post.posts?.categories?.name_en : post.posts?.categories?.name_es;
+  const categoryIcon = post.posts?.categories?.icon ?? null;
 
   let relatedPosts: Awaited<ReturnType<typeof fetchRelatedPosts>> = [];
   try {
@@ -312,6 +313,7 @@ export default async function PostPage({
         minutes={minutes}
         date={date}
         category={categoryName ?? ""}
+        categoryIcon={categoryIcon}
         locale={locale}
         slug={slug}
         author={author}

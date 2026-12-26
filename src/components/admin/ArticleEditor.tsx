@@ -1084,7 +1084,7 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
           {mediaError && (
             <p className="px-3 py-2 font-ui text-xs text-terracotta">{mediaError}</p>
           )}
-          <div className="min-h-[320px] p-2 sm:min-h-[380px] sm:p-4 [&_.bn-editor]:min-h-[280px]">
+          <div className="min-h-[320px] p-2 sm:min-h-[380px] sm:p-4 [&_.bn-editor]:min-h-[280px] [&_.bn-editor]:!px-4 sm:[&_.bn-editor]:!px-[54px]">
             <BlockNoteView editor={editor} theme="light" onChange={capture} />
           </div>
           <div className="px-4 pb-3">
@@ -1483,8 +1483,25 @@ export function ArticleEditor({ initial }: { initial: EditorInitialData }) {
       </div>
 
       <div>
-        <Link href="/admin/articles" className="font-ui text-sm text-olive hover:underline">
-          ← {t("back")}
+        <Link
+          href="/admin/articles"
+          className="inline-flex items-center gap-2 font-ui text-sm text-olive hover:underline"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4"
+            aria-hidden="true"
+          >
+            <path d="m12 19-7-7 7-7" />
+            <path d="M19 12H5" />
+          </svg>
+          {t("backToArticles")}
         </Link>
       </div>
 

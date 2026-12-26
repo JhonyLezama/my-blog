@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/lib/i18n";
+import { CategoryIcon } from "./category-icon";
 
 export interface PopularPostItem {
   id: string;
@@ -10,6 +11,7 @@ export interface PopularPostItem {
   readingMinutes: number;
   publishedAt: string | null;
   categoryName: string | null;
+  categoryIcon?: string | null;
 }
 
 interface PopularPostsProps {
@@ -58,7 +60,8 @@ export function PopularPosts({ posts, locale }: PopularPostsProps) {
               {/* Contenido */}
               <div className="space-y-1.5 flex-1 min-w-0">
                 {post.categoryName && (
-                  <p className="font-ui text-[11px] uppercase tracking-wider text-muted font-medium">
+                  <p className="inline-flex items-center gap-1.5 font-ui text-[11px] uppercase tracking-wider text-muted font-medium">
+                    <CategoryIcon icon={post.categoryIcon} className="h-3 w-3" />
                     {post.categoryName}
                   </p>
                 )}

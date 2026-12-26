@@ -53,7 +53,7 @@ const baseItem = {
   reading_minutes: 6,
   published_at: "2026-12-08T00:00:00.000Z",
   cover_path: null,
-  categories: { slug: "devocional", name_es: "Devocional", name_en: "Devotional" },
+  categories: { slug: "devocional", name_es: "Devocional", name_en: "Devotional", icon: "sunrise" },
 };
 
 describe("AllPostsSection", () => {

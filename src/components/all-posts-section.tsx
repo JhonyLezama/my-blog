@@ -225,6 +225,7 @@ export function AllPostsSection({
                         locale === "en"
                           ? (p.categories?.name_en ?? null)
                           : (p.categories?.name_es ?? null),
+                      categoryIcon: p.categories?.icon ?? null,
                     }}
                     locale={locale}
                     baseUrl={baseUrl}

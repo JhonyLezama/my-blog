@@ -13,6 +13,7 @@ interface CategoryRow {
   slug: string;
   name_es: string;
   name_en: string;
+  icon: string | null;
 }
 
 export default async function BlogIndexPage({
@@ -32,7 +33,7 @@ export default async function BlogIndexPage({
       .select(
         `id, title, slug, excerpt, content_html, reading_minutes,
          posts!inner(id, published_at, cover_path,
-           categories(slug, name_es, name_en))`
+           categories(slug, name_es, name_en, icon))`
       )
       .eq("locale", locale)
       .eq("is_published", true)
@@ -42,7 +43,7 @@ export default async function BlogIndexPage({
       .range(0, PAGE_SIZE - 1),
     supabase
       .from("categories")
-      .select("slug, name_es, name_en")
+      .select("slug, name_es, name_en, icon")
       .order("name_es", { ascending: true }),
   ]);
 

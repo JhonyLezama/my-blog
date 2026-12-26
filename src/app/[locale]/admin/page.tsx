@@ -65,7 +65,8 @@ type AdminIconName =
   | "subscribers"
   | "analytics"
   | "verse"
-  | "branding";
+  | "branding"
+  | "categories";
 
 const ADMIN_ICON_PATHS: Record<AdminIconName, string[]> = {
   articles: [
@@ -92,6 +93,10 @@ const ADMIN_ICON_PATHS: Record<AdminIconName, string[]> = {
     "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z",
     "m21 15-5-5L5 21",
     "M9 9h.01",
+  ],
+  categories: [
+    "M20.59 13.41 11 3.83a2 2 0 0 0-1.41-.59H4a2 2 0 0 0-2 2v5.59c0 .53.21 1.04.59 1.41l9.59 9.59a2 2 0 0 0 2.82 0l5.59-5.59a2 2 0 0 0 0-2.83Z",
+    "M7 7h.01",
   ],
 };
 
@@ -244,6 +249,7 @@ function AdminContent({
   const tAnalytics = useTranslations("adminAnalytics");
   const tVerse = useTranslations("adminVerse");
   const tBranding = useTranslations("adminBranding");
+  const tCategories = useTranslations("adminCategories");
 
   return (
     <section className="space-y-8">
@@ -321,6 +327,13 @@ function AdminContent({
           title={tArticles("title")}
           description="Crear, editar, filtrar y eliminar publicaciones del blog."
           icon="articles"
+        />
+        <SectionCard
+          href="/admin/categories"
+          title={tCategories("title")}
+          description={tCategories("desc")}
+          icon="categories"
+          tone="gold"
         />
         <SectionCard
           href="/admin/comments"

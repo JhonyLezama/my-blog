@@ -245,7 +245,8 @@
         "sortNewest": "Newest first",
         "sortOldest": "Oldest first",
         "clearFilters": "Clear filters",
-        "applyFilters": "Apply"
+        "applyFilters": "Apply",
+        "backToArticles": "Back to articles"
     },
     "comments": {
         "title": "Comments",
@@ -403,5 +404,27 @@
         "loading": "Loading…",
         "empty": "No articles found.",
         "error": "Could not load more articles. Please try again."
+    },
+    "adminCategories": {
+        "title": "Categories",
+        "desc": "Create, edit, and organize blog categories.",
+        "new": "New category",
+        "edit": "Edit",
+        "delete": "Delete",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "confirm": "Confirm",
+        "nameEs": "Name (ES)",
+        "nameEn": "Name (EN)",
+        "slug": "Slug",
+        "empty": "No categories yet.",
+        "deleteConfirm": "Delete this category? Articles will be left uncategorized.",
+        "deleteError": "Could not delete the category.",
+        "saveError": "Could not save the category.",
+        "saved": "Saved",
+        "postsCount": "{count, plural, one {# article} other {# articles}}",
+        "back": "Back to dashboard",
+        "icon": "Icon"
     }
 }

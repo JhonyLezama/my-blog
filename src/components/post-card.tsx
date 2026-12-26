@@ -1,6 +1,7 @@
 import { createElement, type ComponentType, type ReactNode } from "react";
 import type { Locale } from "../lib/i18n";
 import { formatPostDate, postCardImageUrl } from "../lib/post-cards";
+import { CategoryIcon } from "./category-icon";
 
 export interface PostCardData {
   id: string;
@@ -12,6 +13,7 @@ export interface PostCardData {
   coverPath: string | null;
   contentHtml: string | null;
   categoryName: string | null;
+  categoryIcon?: string | null;
 }
 
 interface PostCardProps {
@@ -116,7 +118,9 @@ export function PostCard({
             className:
               "flex items-center gap-1.5 font-ui text-[10px] uppercase tracking-widest text-terracotta sm:gap-2 sm:text-xs",
           },
-          createElement(Icon, { name: "tag" }),
+          post.categoryIcon
+            ? createElement(CategoryIcon, { icon: post.categoryIcon, className: "h-3.5 w-3.5" })
+            : createElement(Icon, { name: "tag" }),
           post.categoryName
         ),
       createElement(

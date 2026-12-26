@@ -28,7 +28,7 @@ interface PostRow {
   featured: boolean;
   likes_count: number;
   audio_path: string | null;
-  categories: { slug: string; name_es: string; name_en: string } | null;
+  categories: { slug: string; name_es: string; name_en: string; icon: string | null } | null;
 }
 
 export default async function HomePage({
@@ -48,7 +48,7 @@ export default async function HomePage({
     .select(
       `id, title, slug, excerpt, content_html, reading_minutes, audio_path,
        posts!inner(id, featured, published_at, cover_path, likes_count, audio_path,
-         categories(slug, name_es, name_en))`
+         categories(slug, name_es, name_en, icon))`
     )
     .eq("locale", q.locale)
     .eq("is_published", true)
@@ -71,7 +71,7 @@ export default async function HomePage({
       cover_path: string | null;
       likes_count?: number;
       audio_path?: string | null;
-      categories: { slug: string; name_es: string; name_en: string } | null;
+      categories: { slug: string; name_es: string; name_en: string; icon: string | null } | null;
     };
   }>).map((p) => ({
     id: p.id,
@@ -150,6 +150,7 @@ function HomeContent({
               locale === "en"
                 ? (featuredPost.categories?.name_en ?? null)
                 : (featuredPost.categories?.name_es ?? null),
+            categoryIcon: featuredPost.categories?.icon ?? null,
             hasAudio: Boolean(featuredPost.audio_path),
           }}
           locale={locale}
@@ -174,6 +175,7 @@ function HomeContent({
               locale === "en"
                 ? (p.categories?.name_en ?? null)
                 : (p.categories?.name_es ?? null),
+            categoryIcon: p.categories?.icon ?? null,
           }))}
         />
       )}

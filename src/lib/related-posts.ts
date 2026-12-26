@@ -12,6 +12,7 @@ export interface RelatedPostItem {
   readingMinutes: number;
   publishedAt: string | null;
   categoryName: string | null;
+  categoryIcon?: string | null;
 }
 
 interface FetchRelatedPostsParams {
@@ -32,7 +33,7 @@ export async function fetchRelatedPosts(
     title, slug, excerpt, content_html, reading_minutes,
     posts!inner(
       id, category_id, status, published_at, cover_path,
-      categories(slug, name_es, name_en)
+      categories(slug, name_es, name_en, icon)
     )
   `;
 
@@ -97,5 +98,6 @@ export async function fetchRelatedPosts(
       locale === "en"
         ? (item.posts?.categories?.name_en ?? null)
         : (item.posts?.categories?.name_es ?? null),
+    categoryIcon: item.posts?.categories?.icon ?? null,
   }));
 }

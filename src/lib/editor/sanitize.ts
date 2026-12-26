@@ -79,16 +79,16 @@ export function wrapTablesForScroll(html: string): string {
 
 /** Saneamiento estricto del HTML almacenado en `content_html`. */
 export function sanitizeArticleHtml(html: string): string {
-  const clean = sanitizeHtml(stripEditorPlaceholders(html), {
+  let clean = sanitizeHtml(stripEditorPlaceholders(html), {
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: {
       a: ["href", "title", "target", "rel"],
-      img: ["src", "alt", "width", "height", "loading"],
+      img: ["src", "alt", "width", "height", "loading", "data-text-alignment"],
       iframe: ["src", "title", "allow", "allowfullscreen", "loading", "width", "height"],
       th: ["colspan", "rowspan", "scope", "colwidth"],
       td: ["colspan", "rowspan", "colwidth"],
       col: ["width"],
-      "*": ["class"],
+      "*": ["class", "data-text-alignment"],
     },
     allowedClasses: { "*": BLOCK_CLASSES },
     allowedSchemes: ["http", "https"],
@@ -101,5 +101,9 @@ export function sanitizeArticleHtml(html: string): string {
       ),
     },
   });
+  clean = clean.replace(
+    /\sdata-text-alignment="(?!left|center|right|justify")[^"]*"/g,
+    ""
+  );
   return wrapTablesForScroll(clean);
 }

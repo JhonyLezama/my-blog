@@ -194,6 +194,28 @@ body {
   color: var(--color-muted);
 }
 
+.prose [data-text-alignment="center"] {
+  text-align: center;
+}
+
+.prose [data-text-alignment="right"] {
+  text-align: right;
+}
+
+.prose [data-text-alignment="justify"] {
+  text-align: justify;
+}
+
+.prose img[data-text-alignment="center"] {
+  display: block;
+  margin-inline: auto;
+}
+
+.prose img[data-text-alignment="right"] {
+  display: block;
+  margin-left: auto;
+}
+
 .prose iframe {
   width: 100%;
   aspect-ratio: 16 / 9;

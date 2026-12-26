@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/lib/i18n";
 import { formatPostDate, postCardImageUrl } from "@/lib/post-cards";
+import { CategoryIcon } from "./category-icon";
 
 export interface FeaturedPostData {
   id: string;
@@ -15,6 +16,7 @@ export interface FeaturedPostData {
   coverPath: string | null;
   contentHtml: string | null;
   categoryName: string | null;
+  categoryIcon?: string | null;
   hasAudio?: boolean;
 }
 
@@ -81,7 +83,8 @@ export function FeaturedPostCard({ post, locale }: FeaturedPostCardProps) {
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 {post.categoryName && (
-                  <span className="inline-block rounded-full bg-olive/10 px-3 py-1 font-ui text-xs font-medium uppercase tracking-wider text-olive">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-olive/10 px-3 py-1 font-ui text-xs font-medium uppercase tracking-wider text-olive">
+                    <CategoryIcon icon={post.categoryIcon} className="h-3.5 w-3.5" />
                     {post.categoryName}
                   </span>
                 )}
